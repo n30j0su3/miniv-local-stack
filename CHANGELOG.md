@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0 — 2026-12-01
+
+### Command Center (SPA) + Health API v2
+- `ops/ui/miniv-stack-home.html`: Command Center público (v6) servido por la Health API en `127.0.0.1:8788/`: KPIs live del
+  router, sparkline, modelos/presets, unidades systemd, guardas de reinicio, host + build instalado, journal acotado, runbooks.
+  Sin CDN, ES/EN, `escapeHtml` en todo valor interpolado, `node --check` como test.
+- `ops/bin/miniv-health-api.py` v2: `/` (SPA), `/health`, `/api/status`, `/api/docs` + `/docs/<name>` (sin path traversal),
+  `/api/journal` (unidades acotadas), `/api/control` y `/api/smoke` **solo con opt-in + token** (`403` si no; `409` si una
+  guarda bloquea). Reinicio del router fail-closed: lock, lease, slot ocupado, dos chequeos idle.
+- `scripts/enable-control.sh`: crea/elimina únicamente el drop-in `miniv-health-api.service.d/control.conf`; rc=4 si no hay bus de usuario.
+
+### Installer: detección de hardware → build recomendado
+- `scripts/detect_hardware.py` (read-only, stdlib): CPU, GPU (sysfs/lspci/nvidia-smi), ICDs Vulkan, `nvcc`, macOS/Metal →
+  recomendación `vulkan|cuda|metal|cpu` con razones, alternativas y warnings. `--backend auto` es el default de `install.sh`
+  (confirmación `[Y/n]` solo con TTY; `--dry-run` intacto).
+- Backend `cuda` en `engine/build.sh` e `install-common.sh` (`-DGGML_CUDA=ON`), paquetes por distro/backend, `build-cuda`.
+- `install.ps1`: `-Backend auto|vulkan|cuda|cpu` con detección WMI.
+- El installer copia el SPA al prefix, escribe `state/build-info.json` (backend, flags, commit, hardware detectado) y habilita
+  `miniv-health-api.service`. `uninstall.sh` limpia su drop-in. `README.md` también en `<prefix>/docs/`.
+
+### Hardening
+- `uninstall.sh`/`install-common.sh`: un fallo de `systemctl --user` (sin bus) ya no aborta la operación a medias.
+- `lanes/tests/miniv-router-guard-verify.sh` (verificación destructiva, se renderiza en el prefix): la copia del repo se niega a
+  ejecutarse (rc=2) para que nadie la corra sin renderizar.
+- Suites aisladas: `ops/tests/test_health_api.py` (14), `ops/tests/test_stack_home_static.py` (6, incluye `node --check`),
+  `scripts/tests/test_detect_hardware.py` (11), `lanes/tests/test_miniv_lane_status.py` (9) — 40 tests.
+
 ## 0.1.0 — 2026-12-01
 
 Primera publicación consolidada del stack local de inferencia de MiniV.

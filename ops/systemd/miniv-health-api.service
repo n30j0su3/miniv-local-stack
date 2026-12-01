@@ -4,6 +4,8 @@ After=network.target docker.service
 
 [Service]
 Type=simple
+Environment=MINIV_STACK_HOME=__MINIV_STACK_HOME__
+Environment=MINIV_ROUTER_URL=http://127.0.0.1:9161
 ExecStart=/usr/bin/python3 __MINIV_STACK_HOME__/bin/miniv-health-api.py
 Restart=always
 RestartSec=5

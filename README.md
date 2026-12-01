@@ -3,7 +3,7 @@
 Motor de inferencia local **llama.cpp (fork TurboQuant) + MiniV Router + Model Operator**, con instalación en
 **un comando por S.O.** y todo lo aprendido operándolo en producción (fixes, causas raíz, recetas medidas, guardrails).
 
-> Estado: **v0.1.0** — probado en producción en el host de referencia (Linux, AMD Ryzen AI Max 385 / Radeon 8050S,
+> Estado: **v0.2.0** — probado en producción en el host de referencia (Linux, AMD Ryzen AI Max 385 / Radeon 8050S,
 > 64 GB UMA, RADV Vulkan). Windows y macOS: instaladores incluidos, **aún no verificados en hardware** (ver
 > [Estado por plataforma](#estado-por-plataforma)). El motor se compila en tu máquina (~10–20 min).
 
@@ -80,6 +80,24 @@ El installer renderiza todas las rutas de la configuración para tu host (`__MIN
 `__MINIV_MODELS_DIR__` → `~/models/gguf`, `__HOME__` → tu home), hace backup de unidades existentes (`.bak-<ts>`) y no
 pisa tu `miniv-router-models.ini` en reinstalaciones. Desinstalar: `scripts/uninstall.sh [--purge]`.
 
+### Detección de hardware → build recomendado (`--backend auto`, default)
+
+Antes de compilar, el installer ejecuta `scripts/detect_hardware.py` (**read-only**, solo stdlib: `/sys`, `lspci`,
+`vulkaninfo`, `nvidia-smi`, `sysctl`) y **te muestra la recomendación con sus razones**; en terminal interactiva pide
+confirmar `[Y/n]`. Puedes forzar cualquier backend con `--backend vulkan|cuda|metal|cpu`. También puedes ver solo el
+diagnóstico: `python3 scripts/detect_hardware.py` (o `--json`, `--backend`).
+
+| Hardware detectado | Build recomendado | Estado en este repo |
+|---|---|---|
+| AMD (RADV) o Intel (ANV) con ICD Vulkan | `vulkan` | ✅ **oficial**: AMD Radeon 8050S + RADV es el host de referencia medido (`recipes/`). Intel: soportado, no medido |
+| NVIDIA + toolkit CUDA (`nvcc`) | `cuda` (`-DGGML_CUDA=ON`) | soportado, **no medido por nosotros**; alternativa `vulkan` vía el ICD de NVIDIA |
+| NVIDIA solo driver + ICD Vulkan | `vulkan` | soportado, no medido |
+| Apple Silicon | `metal` (`-DGGML_METAL=ON`) | experimental, no verificado |
+| Sin GPU usable / solo lavapipe / driver NVIDIA sin ICD ni nvcc | `cpu` | ✅ verificado end-to-end desde un clone limpio |
+
+Windows hace la misma detección con WMI (`Win32_VideoController`) + `nvcc` en `install.ps1 -Backend auto|vulkan|cuda|cpu`.
+Los datos detectados quedan en `<prefix>/state/build-info.json` (sin rutas privadas) y se muestran en el Command Center.
+
 ### Estado por plataforma
 
 | Plataforma | Installer | Verificado |
@@ -87,6 +105,8 @@ pisa tu `miniv-router-models.ini` en reinstalaciones. Desinstalar: `scripts/unin
 | Linux (systemd, Vulkan) | `install.sh` | ✅ producción en host de referencia (Vulkan). En un segundo host Linux sin SDK Vulkan se verificó end-to-end desde un clone limpio: clone del fork, `git am` de los 5 parches, build `--backend cpu` con UI, instalación de 64 archivos/19 units, `--help` del binario con `--decision-seqs`, y uninstall completo (incluida restauración de unidades ajenas respaldadas). El build Vulkan desde cero en host limpio sigue pendiente |
 | Windows 10/11 (Vulkan) | `install.ps1` (tarea de logon, `start-router.cmd`) | ⚠️ no verificado en hardware — reporta |
 | macOS (Metal experimental / Vulkan+MoltenVK) | `install.sh --backend metal` | ⚠️ no verificado en hardware — reporta |
+| Linux/Windows NVIDIA con CUDA toolkit | `install.sh --backend cuda` / `install.ps1 -Backend cuda` | ⚠️ build cableado (`-DGGML_CUDA=ON`), no medido en GPU NVIDIA — reporta |
+| Cualquier Linux x86_64 (CPU) | `install.sh --backend cpu` | ✅ verificado end-to-end desde clone limpio (segundo host, sin SDK Vulkan) |
 
 ## Recetas medidas (`recipes/`)
 
@@ -102,17 +122,39 @@ estimaciones): [`recipes/README.md`](recipes/README.md).
 ```
 install.sh / install.ps1      bootstrap en un comando            scripts/install-common.sh   installer real
 scripts/uninstall.sh          desinstalador                      scripts/verify-sanitized.py  gate anti-fugas (pre-publish)
-engine/patches/               5 parches del motor (git am)       engine/build.sh              build standalone
+scripts/detect_hardware.py    detección read-only → build        scripts/enable-control.sh    opt-in del control del Command Center
+engine/patches/               5 parches del motor (git am)       engine/build.sh              build standalone (vulkan|cuda|metal|cpu)
 router/                       presets INI, plantillas de chat,    bin/llama-server-miniv       launcher del motor
                               schemas JSON, smoke
 lanes/                        clase miniv-flash-next@ (custodia   lanes/bin/miniv-flash-custody lock + recover-orphan
                               GPU exclusiva), preflight, tests
 ops/                          watchdog, healthcheck, Health API,  ops/systemd/                unidades y timers (plantillas)
-                              usage snapshot, scorecard
-recipes/                      recetas medidas                    docs/                        arquitectura, operación, troubleshooting, lecciones
+                              usage snapshot, scorecard          ops/ui/miniv-stack-home.html  Command Center (SPA, sin CDN)
+recipes/                      recetas medidas                    ops/tests scripts/tests      suites aisladas (40 tests, HOME/prefix en /tmp)
+docs/                         arquitectura, operación, troubleshooting, lecciones
 integrations/                 Pi (selector, governor, action      optional/                    Wiki-LLM, Local Librarian MCP
                               guard, session ledger), Hermes
 ```
+
+## Command Center (SPA) y Health API
+
+`http://127.0.0.1:8788/` — servido por la Health API v2 (`ops/bin/miniv-health-api.py`, unidad `miniv-health-api.service`,
+solo `127.0.0.1`). KPIs live del router (decode/prefill tok/s, modelos cargados, slots), sparkline, presets, unidades
+systemd con reinicios, guardas de reinicio (lock / lease / slot ocupado), host y build instalado, journal acotado y
+runbooks del prefix. Todo sale de `/api/status` (router `/health`, `/props`, `/v1/models`, `/slots`, `/metrics`; nada simulado);
+ES/EN; sin CDN ni recursos remotos; `escapeHtml` en todo valor interpolado.
+
+**Administrable por opt-in, fail-closed.** Por defecto la API es read-only. Para habilitar las acciones (reiniciar
+router, smoke, start/stop/restart de lanes) desde el panel:
+
+```bash
+bash scripts/enable-control.sh            # crea SOLO el drop-in miniv-health-api.service.d/control.conf (MINIV_STACK_ALLOW_CONTROL=1) y reinicia esa unidad
+cat ~/.local/share/miniv-stack/state/admin.token   # pégalo en el panel (se guarda en localStorage de ese navegador)
+bash scripts/enable-control.sh --disable  # vuelve a read-only
+```
+
+Sin token (`X-Miniv-Token`) la API responde `403`. El reinicio del router se rechaza con `409` si hay lock de
+mantenimiento, lease del selector o un slot procesando, y exige **dos chequeos idle consecutivos** antes de actuar.
 
 ## Operación rápida
 
@@ -128,6 +170,13 @@ miniv-flash-custody status                      # quién tiene la GPU; recover-o
 Reglas que aprendimos por las malas: **no reiniciar el router con tráfico activo** (esperar dos chequeos idle),
 **un lock `~/.cache/miniv-router-maintenance.lock` bloquea el watchdog** (limpiar con `recover-orphan`, nunca a mano),
 y **cada fase custom de benchmark escribe su propio `cmp_summary`** — `rc` de una unidad no es evidencia.
+
+Tests (todos aislados: `HOME`, prefix y puertos temporales bajo `/tmp`, systemctl/journal falsos; nunca tocan tu stack):
+
+```bash
+HOME=/tmp/x python3 -m unittest ops.tests.test_health_api ops.tests.test_stack_home_static scripts.tests.test_detect_hardware lanes.tests.test_miniv_lane_status
+python3 scripts/verify-sanitized.py        # gate pre-publish: rutas privadas, hosts, IPs, credenciales, nombres internos
+```
 
 ## English (summary)
 

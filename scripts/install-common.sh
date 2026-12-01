@@ -13,7 +13,7 @@ REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PREFIX="$HOME/.local/share/miniv-stack"
 MODELS_DIR="$HOME/models/gguf"
 DO_BUILD=1; DO_START=1; DO_DEPS=1; WITH_LANES=0; WITH_WIKI=0; WITH_LIBRARIAN=0; DRY_RUN=0
-BACKEND=""; JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"; EXTRA_CMAKE=""
+BACKEND="auto"; JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"; EXTRA_CMAKE=""
 FORK_URL="https://github.com/TheTom/llama-cpp-turboquant.git"
 FORK_REF="fca3093c9e6544476bbb2a139a25e17dd63627e1"
 ROUTER_URL="http://127.0.0.1:9161"
@@ -35,7 +35,7 @@ Usage: install.sh [options]
   --no-build          skip building the engine (use an existing $PREFIX/engine/src/build-* tree)
   --no-deps           do not try to install build dependencies
   --no-start          install files/units but do not enable or start anything
-  --backend NAME      vulkan (default) | metal (macOS, experimental) | cpu
+  --backend NAME      auto (default: detect hardware and recommend) | vulkan (official, measured on MiniV) | cuda (NVIDIA + CUDA toolkit) | metal (macOS, experimental) | cpu
   --jobs N            parallel build jobs (default: $JOBS)
   --cmake-args "..."  extra cmake arguments
   --lanes             also install the on-demand lane class (miniv-flash-next@, exclusive GPU custody)
@@ -73,7 +73,24 @@ if [[ "$OS" == "Linux" ]] && [[ -r /etc/os-release ]]; then
   DISTRO="$(. /etc/os-release && echo "${ID:-unknown}")"
 fi
 [[ "$ARCH" == "x86_64" || "$ARCH" == "aarch64" || "$ARCH" == "arm64" ]] || warn "untested architecture: $ARCH"
-if [[ -z "$BACKEND" ]]; then BACKEND="vulkan"; [[ "$OS" == "Darwin" ]] && warn "Vulkan on macOS needs MoltenVK; use --backend metal if the build fails (experimental)"; fi
+# ---------------------------------------------------------------- hardware detection -> build recommendation (read-only)
+DETECT_JSON=""
+if [[ "$BACKEND" == "auto" ]]; then
+  if command -v python3 >/dev/null 2>&1; then
+    DETECT_JSON="$(python3 "$REPO_DIR/scripts/detect_hardware.py" --json 2>/dev/null || true)"
+  fi
+  if [[ -n "$DETECT_JSON" ]]; then
+    BACKEND="$(printf '%s' "$DETECT_JSON" | python3 -c 'import json,sys;print(json.load(sys.stdin)["recommend"]["backend"])' 2>/dev/null || true)"
+  fi
+  if [[ -z "$BACKEND" ]]; then
+    warn "hardware detection unavailable — defaulting to vulkan (official reference; override with --backend cuda|metal|cpu)"
+    BACKEND="vulkan"
+  fi
+  log "Hardware detection (read-only)"
+  python3 "$REPO_DIR/scripts/detect_hardware.py" 2>/dev/null | sed 's/^/    /'
+  info "recommended backend: $BACKEND (auto-selected; override with --backend <name>)"
+fi
+case "$BACKEND" in vulkan|cuda|metal|cpu) ;; *) die "unknown backend: $BACKEND (use auto|vulkan|cuda|metal|cpu)";; esac
 [[ "$OS" == "Darwin" && "$WITH_LANES" == "1" ]] && die "--lanes uses systemd --user units (Linux only)"
 if [[ "$OS" == "Darwin" && "$DO_START" == "1" ]]; then warn "no systemd on macOS: --no-start implied (start manually, see README)"; DO_START=0; fi
 
@@ -84,6 +101,10 @@ info "models_dir=$MODELS_DIR"
 if [[ $DO_BUILD == 1 ]]; then info "engine: clone $FORK_URL @ $FORK_REF + MiniV patches + build"; else info "engine: reuse existing build"; fi
 info "options: deps=$DO_DEPS start=$DO_START lanes=$WITH_LANES wiki-llm=$WITH_WIKI librarian=$WITH_LIBRARIAN dry_run=$DRY_RUN"
 if [[ "$DRY_RUN" == "1" ]]; then exit 0; fi
+if [[ "$DETECT_JSON" != "" && -t 0 ]]; then  # interactive only: let the user accept the recommendation or abort
+  read -r -p "Build with backend '$BACKEND'? [Y/n] " ans || ans="y"
+  case "$ans" in n*|N*) die "aborted — re-run with --backend vulkan|cuda|metal|cpu";; esac
+fi
 
 command -v git >/dev/null || die "git is required"
 if [[ "$DO_BUILD" == "1" ]]; then command -v cmake >/dev/null || die "cmake is required (or use --no-build)"; fi
@@ -93,16 +114,20 @@ SUDO=""
 maybe_sudo() { if [[ $EUID -eq 0 ]]; then "$@"; elif command -v sudo >/dev/null; then sudo "$@"; else "$@"; fi; }
 
 # ---------------------------------------------------------------- dependencies
-PKGS=""
+PKGS=""; VK_PKGS=""; CUDA_PKGS=""
 if [[ "$DO_DEPS" == "1" && "$DO_BUILD" == "1" ]]; then
-  log "Build dependencies"
+  log "Build dependencies (backend: $BACKEND)"
   case "$DISTRO" in
-    ubuntu|debian|linuxmint|pop) PKGS="build-essential cmake git libvulkan-dev vulkan-tools glslang-tools";;
-    fedora|rhel|rocky|almalinux|nobara) PKGS="gcc gcc-c++ cmake git vulkan-devel vulkan-tools glslang-devel";;
-    arch|endeavouros|manjaro|cachyos) PKGS="base-devel cmake git vulkan-headers vulkan-tools shaderc";;
-    opensuse*|sles) PKGS="gcc gcc-c++ cmake git vulkan-devel vulkan-tools glslang-devel";;
+    ubuntu|debian|linuxmint|pop) PKGS="build-essential cmake git"; VK_PKGS="libvulkan-dev vulkan-tools glslang-tools"; CUDA_PKGS="nvidia-cuda-toolkit";;
+    fedora|rhel|rocky|almalinux|nobara) PKGS="gcc gcc-c++ cmake git"; VK_PKGS="vulkan-devel vulkan-tools glslang-devel"; CUDA_PKGS="cuda-devel";;
+    arch|endeavouros|manjaro|cachyos) PKGS="base-devel cmake git"; VK_PKGS="vulkan-headers vulkan-tools shaderc"; CUDA_PKGS="cuda";;
+    opensuse*|sles) PKGS="gcc gcc-c++ cmake git"; VK_PKGS="vulkan-devel vulkan-tools glslang-devel"; CUDA_PKGS="cuda";;
     *) ;;
   esac
+  [[ "$BACKEND" == "vulkan" ]] && PKGS="$PKGS $VK_PKGS"
+  if [[ "$BACKEND" == "cuda" ]] && ! command -v nvcc >/dev/null 2>&1 && [[ ! -x /usr/local/cuda/bin/nvcc ]]; then
+    warn "CUDA backend needs the CUDA toolkit (nvcc) — not found; install it (e.g. ${CUDA_PKGS:-NVIDIA CUDA SDK}) and re-run, or use --backend vulkan|cpu"
+  fi
   if [[ "$OS" == "Darwin" ]]; then
     if command -v brew >/dev/null; then
       if [[ "$BACKEND" == "vulkan" ]]; then brew install cmake git vulkan-sdk; else brew install cmake git; fi
@@ -120,7 +145,7 @@ if [[ "$DO_DEPS" == "1" && "$DO_BUILD" == "1" ]]; then
       esac
     fi
   else
-    warn "unknown distro '${DISTRO}': install cmake, a C/C++ toolchain, git, Vulkan headers + glslang/glslc, vulkan-tools"
+    warn "unknown distro '${DISTRO}': install cmake, a C/C++ toolchain, git$( [[ "$BACKEND" == "vulkan" ]] && echo ', Vulkan headers + glslang/glslc, vulkan-tools' )"
   fi
 fi
 
@@ -128,6 +153,7 @@ fi
 ENGINE_SRC="$PREFIX/engine/src"
 BUILD_DIR="build-vulkan"
 [[ "$BACKEND" == "metal" ]] && BUILD_DIR="build-metal"
+[[ "$BACKEND" == "cuda" ]] && BUILD_DIR="build-cuda"
 [[ "$BACKEND" == "cpu" ]] && BUILD_DIR="build-cpu"
 if [[ "$DO_BUILD" == "1" ]]; then
   log "Engine: TurboQuant fork + MiniV patch series"
@@ -148,6 +174,7 @@ if [[ "$DO_BUILD" == "1" ]]; then
   case "$BACKEND" in
     vulkan) CMAKE_ARGS="$CMAKE_ARGS -DGGML_VULKAN=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF";;
     metal)  CMAKE_ARGS="$CMAKE_ARGS -DGGML_METAL=ON";;
+    cuda)   CMAKE_ARGS="$CMAKE_ARGS -DGGML_CUDA=ON -DGGML_VULKAN=OFF";;
     cpu)    CMAKE_ARGS="$CMAKE_ARGS -DGGML_VULKAN=OFF";;
     *) die "unknown backend: $BACKEND";;
   esac
@@ -191,6 +218,22 @@ for d in docs recipes integrations optional engine/patches; do
   done
 done
 cp -p "$REPO_DIR/README.md" "$REPO_DIR/LICENSE" "$PREFIX/" 2>/dev/null || true
+cp -p "$REPO_DIR/README.md" "$PREFIX/docs/README.md" 2>/dev/null || true   # shown in the Command Center runbooks panel
+# Command Center UI (served by the Health API at http://127.0.0.1:8788/) + build-info + admin token for optional control
+mkdir -p "$PREFIX/ui"
+cp -p "$REPO_DIR/ops/ui/miniv-stack-home.html" "$PREFIX/ui/miniv-stack-home.html"
+if command -v python3 >/dev/null 2>&1; then
+  ENGINE_VERSION=""; ENGINE_COMMIT=""
+  [[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] && ENGINE_VERSION="$("$ENGINE_SRC/$BUILD_DIR/bin/llama-server" --version 2>&1 | head -n 1 | tr -d '"\\')"
+  [[ -d "$ENGINE_SRC/.git" ]] && ENGINE_COMMIT="$(git -C "$ENGINE_SRC" rev-parse --short HEAD 2>/dev/null || true)"
+  BI_OUT="$PREFIX/state/build-info.json" BI_BACKEND="$BACKEND" BI_DIR="$BUILD_DIR" BI_CMAKE="${CMAKE_ARGS:-}" BI_VER="$ENGINE_VERSION" BI_COMMIT="$ENGINE_COMMIT" BI_DETECT="$DETECT_JSON" \
+    python3 -c 'import json,os,datetime; d={"backend":os.environ["BI_BACKEND"],"build_dir":os.environ["BI_DIR"],"cmake_args":os.environ["BI_CMAKE"],"engine_version":os.environ["BI_VER"],"engine_commit":os.environ["BI_COMMIT"],"installed_at":datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")};
+try: d["detected"]={k:v for k,v in json.loads(os.environ["BI_DETECT"]).items() if k in ("os","arch","cpu","ram_gb","gpus")}
+except Exception: pass
+json.dump(d,open(os.environ["BI_OUT"],"w"),indent=2)' 2>/dev/null || true
+  if [[ ! -f "$PREFIX/state/admin.token" ]]; then (umask 077; python3 -c 'import secrets;print(secrets.token_urlsafe(24))' > "$PREFIX/state/admin.token" 2>/dev/null || true); fi
+fi
+[[ -f "$PREFIX/state/build-info.json" ]] || printf '{"backend":"%s","build_dir":"%s","note":"written without detection"}\n' "$BACKEND" "$BUILD_DIR" > "$PREFIX/state/build-info.json"
 mkdir -p "$HOME/.local/bin"
 for f in miniv-router-smoke miniv-router-healthcheck miniv-router-usage-snapshot miniv-health-api.py miniv-lane-scorecard; do
   if [[ -f "$PREFIX/bin/$f" ]]; then ln -sf "$PREFIX/bin/$f" "$HOME/.local/bin/$f"; fi
@@ -221,7 +264,7 @@ if [[ "$OS" == "Linux" ]]; then
   if [[ "$WITH_LANES" == "1" ]]; then install_units "$REPO_DIR/lanes/systemd"; else rm -f "$UNITS/miniv-flash-lane-preflight.service" "$UNITS/miniv-flash-container-gate.service"; fi
   if [[ "$WITH_WIKI" == "1" ]]; then install_units "$REPO_DIR/optional/wiki-llm"; fi
   if [[ "$WITH_LIBRARIAN" == "1" ]]; then install_units "$REPO_DIR/optional/local-librarian-mcp"; fi
-  systemctl --user daemon-reload
+  systemctl --user daemon-reload 2>/dev/null || warn "systemctl --user daemon-reload failed (no user session bus?): run 'systemctl --user daemon-reload' before starting units"
 fi
 
 # ---------------------------------------------------------------- optional components
@@ -247,7 +290,7 @@ fi
 if [[ "$DO_START" == "1" && "$OS" == "Linux" ]]; then
   log "Starting MiniV router"
   [[ -d "$MODELS_DIR" ]] || warn "models dir does not exist yet: $MODELS_DIR — the router will start but presets pointing at missing files will not load"
-  systemctl --user enable --now miniv-router.service miniv-router-healthcheck.timer miniv-router-watchdog.timer miniv-router-usage-snapshot.timer
+  systemctl --user enable --now miniv-router.service miniv-router-healthcheck.timer miniv-router-watchdog.timer miniv-router-usage-snapshot.timer miniv-health-api.service
   if [[ "$WITH_LANES" == "1" ]]; then systemctl --user enable --now miniv-lane-scorecard.timer; fi
   info "waiting for /health (first model load can take ~60-90 s)..."
   ok=0
@@ -268,7 +311,10 @@ cat <<EOF
   Router web UI  $ROUTER_URL
   Presets        $PREFIX/router/miniv-router-models.ini   <- point [model] paths at your GGUF files, then: systemctl --user restart miniv-router
   Lanes config   $PREFIX/lanes/config/miniv-lanes.json    $(if [[ $WITH_LANES == 1 ]]; then echo "(start one: systemctl --user start miniv-lane@<name>)"; else echo "(installed without --lanes)"; fi)
-  Health API     http://127.0.0.1:8788/health   ($PREFIX/bin/miniv-health-api.py)
+  Command Center http://127.0.0.1:8788/   (Stack Home SPA: live metrics, services, guards, journal, runbooks — read-only by default)
+  Control         opt-in: bash $REPO_DIR/scripts/enable-control.sh   (token-guarded restart/smoke from the SPA)
+  Health API      http://127.0.0.1:8788/health   ($PREFIX/bin/miniv-health-api.py)
+  Build           backend=$BACKEND -> $BUILD_DIR   (details: $PREFIX/state/build-info.json)
   Docs           $PREFIX/docs/  · recipes: $PREFIX/recipes/
   Logs           journalctl --user -u miniv-router.service -f
   Uninstall      bash $REPO_DIR/scripts/uninstall.sh

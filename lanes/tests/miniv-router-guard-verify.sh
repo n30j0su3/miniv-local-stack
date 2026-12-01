@@ -4,6 +4,7 @@
 # DESTRUCTIVO PARA SESIONES alojadas en flash-next: suelta custodia y devuelve el control al router 9161.
 # Ejecutar desde terminal externo. Veredito basado en el modelo que respondió, no en textos mágicos.
 set -euo pipefail
+if grep -q '__MINIV_STACK_HOME__' "$0" 2>/dev/null; then echo "refusing: this is the repo copy (unrendered tokens). Run the INSTALLED copy: <prefix>/lanes/tests/$(basename "$0") — it restarts miniv-router.service and runs real inference." >&2; exit 2; fi
 BIN="$HOME/__MINIV_STACK_HOME__/lanes/bin"
 EV="$HOME/__MINIV_STACK_HOME__/state/evidence/miniv-router-guard-verify-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$EV"

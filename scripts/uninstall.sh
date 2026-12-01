@@ -42,8 +42,9 @@ for u in miniv-router.service miniv-router-healthcheck.timer miniv-router-health
   rm -f "$UNITS/$u".bak-* 2>/dev/null || true
 done
 # running lanes (template instances)
-systemctl --user list-units 'miniv-*lane@*' --no-legend 2>/dev/null | awk '{print $1}' | while read -r u; do systemctl --user stop "$u" || true; done
-rm -rf "$UNITS/miniv-router.service.d" "$UNITS/miniv-flash-next@.service.d" "$UNITS/miniv-flash-next@"*.service.d 2>/dev/null || true
+# running lanes (template instances) — a missing user bus must never abort the removal half-way
+{ systemctl --user list-units 'miniv-*lane@*' --no-legend 2>/dev/null || true; } | awk '{print $1}' | while read -r u; do systemctl --user stop "$u" || true; done
+rm -rf "$UNITS/miniv-router.service.d" "$UNITS/miniv-health-api.service.d" "$UNITS/miniv-flash-next@.service.d" "$UNITS/miniv-flash-next@"*.service.d 2>/dev/null || true
 systemctl --user daemon-reload 2>/dev/null || true
 for f in miniv-router-smoke miniv-router-healthcheck miniv-router-usage-snapshot miniv-health-api.py miniv-lane-scorecard local-librarian-mcp; do
   if [[ -L "$HOME/.local/bin/$f" ]]; then

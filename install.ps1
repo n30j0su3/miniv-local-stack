@@ -3,13 +3,16 @@
 #   powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/n30j0su3/miniv-local-stack/main/install.ps1 | iex"
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -ModelsDir C:\models -NoStart
 #
-# Builds the TurboQuant fork + MiniV patch series with the Vulkan backend (needs Vulkan SDK + MSVC Build Tools
-# + CMake + git), installs router presets / ops scripts / docs under %LOCALAPPDATA%\miniv-stack and registers a
-# logon task that runs the router on http://127.0.0.1:9161. Lanes/custody (systemd --user) are Linux-only.
+# Builds the TurboQuant fork + MiniV patch series (default: hardware detection picks Vulkan on GPUs with a Vulkan
+# driver, CUDA on NVIDIA with the CUDA toolkit, CPU otherwise; override with -Backend vulkan|cuda|cpu), needs
+# CMake + git (Vulkan: Vulkan SDK; CUDA: CUDA toolkit; + MSVC Build Tools), installs router presets / ops scripts /
+# docs under %LOCALAPPDATA%\miniv-stack and registers a logon task that runs the router on http://127.0.0.1:9161.
+# Lanes/custody (systemd --user) are Linux-only. Windows builds are NOT verified by us yet (Linux x86_64 is).
 [CmdletBinding()]
 param(
   [string]$Prefix    = Join-Path $env:LOCALAPPDATA 'miniv-stack',
   [string]$ModelsDir = Join-Path $env:USERPROFILE 'models\gguf',
+  [ValidateSet('auto','vulkan','cuda','cpu')][string]$Backend = 'auto',
   [switch]$NoBuild,
   [switch]$NoStart,
   [switch]$NoTask,
@@ -37,10 +40,28 @@ if (-not $RepoDir -or -not (Test-Path (Join-Path $RepoDir 'engine\patches'))) {
   $RepoDir = $tmp
 }
 
+# --- hardware detection -> backend recommendation (read-only; mirrors scripts/detect_hardware.py) ---
+$Detect = @()
+try { $Detect = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object Name, @{n='VRAM_MB';e={[math]::Round($_.AdapterRAM / 1MB)}}) } catch { }
+$HasNvidia = ($Detect | Where-Object { $_.Name -match 'NVIDIA' }).Count -gt 0 -or [bool](Get-Command nvidia-smi -ErrorAction SilentlyContinue)
+$HasAmd    = ($Detect | Where-Object { $_.Name -match 'AMD|Radeon' }).Count -gt 0
+$HasNvcc   = [bool](Get-Command nvcc -ErrorAction SilentlyContinue) -or (Test-Path 'C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA')
+if ($Backend -eq 'auto') {
+  Say 'Hardware detection (read-only)'
+  foreach ($g in $Detect) { Info ("gpu={0} vram_mb={1}" -f $g.Name, $g.VRAM_MB) }
+  if (-not $Detect) { Info 'gpu=none detected (WMI unavailable or no adapter listed)' }
+  Info ("cuda_nvcc={0}" -f $(if ($HasNvcc) { 'yes' } else { 'no' }))
+  if ($HasNvidia -and $HasNvcc) { $Backend = 'cuda' }
+  elseif ($HasNvidia -or $HasAmd) { $Backend = 'vulkan' }   # needs a Vulkan 1.3+ driver (NVIDIA/AMD Adrenalin); unmeasured by us
+  else { $Backend = 'cpu' }
+  Info ("recommended backend: {0} (auto-selected; override with -Backend vulkan|cuda|cpu)" -f $Backend)
+}
+
 Say "Plan"
 Info "prefix=$Prefix"
 Info "models_dir=$ModelsDir"
-Info "engine=$(if ($NoBuild) { 'reuse existing build' } else { "clone $ForkUrl @ $ForkRef + MiniV patches + build (Vulkan, x64)" })"
+Info "backend=$Backend"
+Info "engine=$(if ($NoBuild) { 'reuse existing build' } else { "clone $ForkUrl @ $ForkRef + MiniV patches + build ($Backend, x64)" })"
 Info "start=$(if ($NoStart) { 'no' } else { 'register logon task and wait for /health' })"
 
 foreach ($tool in 'git') { if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Die "$tool is required (https://git-scm.com/download/win)" } }
@@ -51,17 +72,18 @@ if (-not $NoBuild) {
   }
   $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
   if (-not (Test-Path $vswhere)) { Info 'NOTE: Visual Studio Installer not found; cmake will try any available C++ toolchain' }
-  if (-not $env:VULKAN_SDK) {
+  if ($Backend -eq 'vulkan' -and -not $env:VULKAN_SDK) {
     $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
     if ($sdk) { $env:VULKAN_SDK = $sdk.FullName } else { Die 'Vulkan SDK not found. Install it (https://vulkan.lunarg.com/sdk/home) or set VULKAN_SDK; a Vulkan 1.3+ GPU driver is required.' }
   }
-  Info "VULKAN_SDK=$env:VULKAN_SDK"
+  if ($Backend -eq 'cuda' -and -not $HasNvcc) { Die 'CUDA backend needs the CUDA toolkit (nvcc). Install it (https://developer.nvidia.com/cuda-downloads) or use -Backend vulkan|cpu.' }
+  if ($env:VULKAN_SDK) { Info "VULKAN_SDK=$env:VULKAN_SDK" }
 }
 if ($Jobs -le 0) { $Jobs = [Environment]::ProcessorCount }
 
 # --- engine ---
 $EngineSrc = Join-Path $Prefix 'engine\src'
-$BuildDir = 'build-vulkan'
+$BuildDir = "build-$Backend"
 if (-not $NoBuild) {
   Say "Engine: TurboQuant fork + MiniV patch series"
   New-Item -ItemType Directory -Force -Path (Split-Path $EngineSrc) | Out-Null
@@ -80,11 +102,16 @@ if (-not $NoBuild) {
       New-Item -ItemType File -Path '.miniv-series-applied' | Out-Null
     }
   } finally { Pop-Location }
-  Say "Building Vulkan x64 into $EngineSrc\$BuildDir (log: $Prefix\engine\build.log)"
+  Say "Building $Backend x64 into $EngineSrc\$BuildDir (log: $Prefix\engine\build.log)"
   $logDir = Join-Path $Prefix 'engine'; New-Item -ItemType Directory -Force -Path $logDir | Out-Null
   Push-Location $EngineSrc
   try {
-    $common = '-DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_UI=ON -DLLAMA_USE_PREBUILT_UI=ON -DGGML_NATIVE=ON -DGGML_VULKAN=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF'
+    $common = '-DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_UI=ON -DLLAMA_USE_PREBUILT_UI=ON -DGGML_NATIVE=ON'
+    switch ($Backend) {
+      'vulkan' { $common += ' -DGGML_VULKAN=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_AVX512=OFF' }
+      'cuda'   { $common += ' -DGGML_CUDA=ON -DGGML_VULKAN=OFF' }
+      'cpu'    { $common += ' -DGGML_VULKAN=OFF' }
+    }
     $cfg = "cmake -S . -B $BuildDir -A x64 $common $CmakeArgs"
     Info $cfg
     cmd /c "$cfg 2>&1" | Tee-Object -FilePath (Join-Path $logDir 'build.log')
