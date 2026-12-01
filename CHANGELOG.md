@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 — 2026-12-01
+
+### QA desde la LAN
+- `ops/bin/miniv-health-api.py`: `MINIV_HEALTH_BIND` (default sigue en `127.0.0.1`; el banner avisa si se bindea a una
+  dirección no-loopback). La unidad systemd no cambia: exponer a la LAN es opt-in vía drop-in.
+- `scripts/install-common.sh`: `--no-engine` instala solo el control-plane (SPA + Health API + unidades) sin exigir el
+  binario del engine (implica `--no-build`) — para QA del Command Center o para apuntar a un router ya existente.
+- README: acceso LAN opt-in (drop-in `bind.conf`, sin tocar el router) y receta de QA aislado (prefix/HOME/puertos
+  temporales, `--no-engine --no-deps --no-start`, API read-only con el bus de usuario real).
+- `/api/status` y `/health`: `failed` solo contiene unidades de este stack (`miniv-*`, `wiki-llm`, `local-librarian-mcp`);
+  los fallos ajenos del host van en `other_failed` (el SPA los lista como "host: N failed") y ya no degradan el estado.
+- Tests: 42 (Health API 16 incl. bind y scope de failed, SPA estático 6, detector 11, lanes 9).
+
 ## 0.2.0 — 2026-12-01
 
 ### Command Center (SPA) + Health API v2

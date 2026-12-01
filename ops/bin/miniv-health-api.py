@@ -3,10 +3,12 @@
 
 Read-only by default. Control (start/stop/restart, smoke) is opt-in: the unit must set
 MINIV_STACK_ALLOW_CONTROL=1 and requests must carry X-Miniv-Token matching the admin token file.
-Binds 127.0.0.1 only. Environment:
+Binds 127.0.0.1 only unless MINIV_HEALTH_BIND is set explicitly (LAN exposure is opt-in;
+keep control off unless the token file exists). Environment:
   MINIV_STACK_HOME         install prefix (default ~/.local/share/miniv-stack)
   MINIV_ROUTER_URL         router base URL (default http://127.0.0.1:9161)
   MINIV_HEALTH_PORT        listen port (default 8788)
+  MINIV_HEALTH_BIND        listen address (default 127.0.0.1; e.g. LAN IP or 0.0.0.0)
   MINIV_STACK_ALLOW_CONTROL "1" enables POST /api/control and /api/smoke (default off)
   MINIV_ADMIN_TOKEN_FILE   default $MINIV_STACK_HOME/state/admin.token
   MINIV_MAINTENANCE_LOCK   default ~/.cache/miniv-router-maintenance.lock
@@ -80,6 +82,7 @@ class App:
         self.home = Path(e.get("MINIV_STACK_HOME") or Path.home() / ".local/share/miniv-stack")
         self.router = (e.get("MINIV_ROUTER_URL") or "http://127.0.0.1:9161").rstrip("/")
         self.port = int(e.get("MINIV_HEALTH_PORT") or "8788")
+        self.bind = e.get("MINIV_HEALTH_BIND") or "127.0.0.1"
         self.allow_control = e.get("MINIV_STACK_ALLOW_CONTROL", "0") == "1"
         self.token_file = Path(e.get("MINIV_ADMIN_TOKEN_FILE") or self.home / "state/admin.token")
         self.maintenance_lock = Path(e.get("MINIV_MAINTENANCE_LOCK") or Path.home() / ".cache/miniv-router-maintenance.lock")
@@ -127,11 +130,17 @@ class App:
             return []
         return [line.rstrip() for line in text.splitlines() if "miniv-" in line]
 
-    def failed_units(self) -> list[str]:
+    STACK_UNIT_PREFIXES = ("miniv-", "wiki-llm", "local-librarian-mcp")
+
+    def failed_units(self) -> tuple[list[str], list[str]]:
+        """(stack_failed, other_failed): only THIS stack's units degrade the status; failures of unrelated host
+        units are reported separately so the Command Center never mixes foreign failures into its health."""
         code, text = run(["systemctl", "--user", "--failed", "--no-legend", "--plain", "--no-pager"])
         if code not in (0, 1):
-            return []
-        return [line.strip() for line in text.splitlines() if line.strip()][:30]
+            return [], []
+        rows = [line.strip() for line in text.splitlines() if line.strip()]
+        stack = [r for r in rows if r.split()[0].startswith(self.STACK_UNIT_PREFIXES)]
+        return stack[:30], [r for r in rows if r not in stack][:30]
 
     def presets(self) -> list[dict[str, object]]:
         try:
@@ -303,7 +312,7 @@ class App:
 
     def status(self) -> dict[str, object]:
         services = self.services()
-        failed = self.failed_units()
+        failed, other_failed = self.failed_units()
         router = self.router_status()
         router_live = any(s["unit"] == "miniv-router.service" and s["active"] == "active" for s in services)
         overall = "ok" if router_live and router["ok"] and not failed else "degraded"
@@ -312,6 +321,7 @@ class App:
             "status": overall,
             "api": {"version": VERSION, "control": {"enabled": self.allow_control, "token_provisioned": self.token_file.exists()}},
             "router": router, "presets": self.presets(), "services": services, "timers": self.timers(), "failed": failed,
+            "other_failed": other_failed,
             "host": self.host_status(), "guards": self.guards(),
         }
 
@@ -431,7 +441,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/health":
             services = APP.services()
-            failed = APP.failed_units()
+            failed, _other_failed = APP.failed_units()
             router_live = any(s["unit"] == "miniv-router.service" and s["active"] == "active" for s in services)
             def _pd(s: dict[str, object]) -> object:
                 p = s.get("probe")
@@ -501,9 +511,11 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> int:
     global APP
     APP = App()
-    server = ThreadingHTTPServer(("127.0.0.1", APP.port), Handler)
+    server = ThreadingHTTPServer((APP.bind, APP.port), Handler)
     server.daemon_threads = True
-    print(f"miniv-health-api v{VERSION} on http://127.0.0.1:{APP.port}/  home={APP.home} control={'on' if APP.allow_control else 'off'}", flush=True)
+    print(f"miniv-health-api v{VERSION} on http://{APP.bind}:{APP.port}/  home={APP.home} control={'on' if APP.allow_control else 'off'}", flush=True)
+    if APP.bind not in ("127.0.0.1", "localhost", "::1"):
+        print(f"WARNING: listening on {APP.bind} (non-loopback). LAN exposure is opt-in; keep MINIV_STACK_ALLOW_CONTROL unset unless the token file exists.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -32,7 +32,7 @@ case "$*" in
     if [[ -e "$FAKE_STATE/active/$u" ]]; then echo "ActiveState=active"; else echo "ActiveState=inactive"; fi
     echo "ActiveEnterTimestamp=Tue 2026-12-01 10:00:00 UTC";;
   "list-timers"*) echo "n/a n/a n/a n/a miniv-router-healthcheck.timer miniv-router-healthcheck.service";;
-  "--failed"*) [[ -f "$FAKE_STATE/failed" ]] && cat "$FAKE_STATE/failed"; exit 0;;
+  *"--failed"*) [[ -f "$FAKE_STATE/failed" ]] && cat "$FAKE_STATE/failed"; exit 0;;
   *) exit 0;;
 esac
 """
@@ -205,6 +205,25 @@ class HealthApiTest(unittest.TestCase):
         finally:
             self.router.state["healthy"] = True  # type: ignore[attr-defined]
 
+    def test_failed_units_scoped_to_stack(self):
+        self.start(False)
+        f = self.state / "failed"
+        f.write_text("hermes-memory-pipeline.service    loaded failed failed Hermes pipeline\n")
+        try:
+            d = json.loads(self.req("GET", "/api/status")[1])
+            self.assertEqual(d["status"], "ok")  # a foreign host failure must not degrade the stack status
+            self.assertEqual(d["failed"], [])
+            self.assertEqual([r.split()[0] for r in d["other_failed"]], ["hermes-memory-pipeline.service"])
+            self.assertEqual(json.loads(self.req("GET", "/health")[1])["status"], "ok")
+            f.write_text("hermes-memory-pipeline.service    loaded failed failed Hermes pipeline\n"
+                         "miniv-router-healthcheck.service loaded failed failed MiniV healthcheck\n")
+            d = json.loads(self.req("GET", "/api/status")[1])
+            self.assertEqual(d["status"], "degraded")  # a stack unit failure does
+            self.assertEqual([r.split()[0] for r in d["failed"]], ["miniv-router-healthcheck.service"])
+            self.assertEqual([r.split()[0] for r in d["other_failed"]], ["hermes-memory-pipeline.service"])
+        finally:
+            f.unlink(missing_ok=True)
+
     def test_health_compat_shape(self):
         self.start(False)
         code, body = self.req("GET", "/health")
@@ -213,6 +232,10 @@ class HealthApiTest(unittest.TestCase):
         self.assertEqual(d["miniv-router"]["status"], "LIVE")
         self.assertEqual(d["miniv-lane@chat"]["status"], "DOWN")
         self.assertIn("_meta", d)
+
+    def test_bind_defaults_loopback_and_env_override(self):
+        self.assertEqual(mha.App(env={}).bind, "127.0.0.1")
+        self.assertEqual(mha.App(env={"MINIV_HEALTH_BIND": "192.0.2.10"}).bind, "192.0.2.10")
 
     def test_journal_whitelist_and_bound(self):
         self.start(False)

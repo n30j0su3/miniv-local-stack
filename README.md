@@ -156,6 +156,29 @@ bash scripts/enable-control.sh --disable  # vuelve a read-only
 Sin token (`X-Miniv-Token`) la API responde `403`. El reinicio del router se rechaza con `409` si hay lock de
 mantenimiento, lease del selector o un slot procesando, y exige **dos chequeos idle consecutivos** antes de actuar.
 
+**Acceso desde la LAN (opt-in).** La API escucha solo en `127.0.0.1`. Para abrir el panel a tu LAN (p. ej. QA desde
+otro equipo) añade un drop-in con `MINIV_HEALTH_BIND` (IP LAN o `0.0.0.0`). Todo equipo que llegue al puerto verá el
+panel y el journal acotado, así que mantén el control apagado salvo que uses el token:
+
+```bash
+mkdir -p ~/.config/systemd/user/miniv-health-api.service.d
+printf '[Service]\nEnvironment=MINIV_HEALTH_BIND=0.0.0.0\n' > ~/.config/systemd/user/miniv-health-api.service.d/bind.conf
+systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service   # solo esta unidad; el router no se toca
+```
+
+**QA aislado sin tocar tu instalación real** (prefix/HOME/puertos temporales; `--no-engine` instala solo el
+control-plane: SPA + Health API + unidades, sin compilar ni arrancar nada). Con tu bus de usuario normal la API
+lee el estado real de systemd/journal del host, siempre en modo read-only:
+
+```bash
+git clone https://github.com/n30j0su3/miniv-local-stack /tmp/miniv-qa-src && cd /tmp/miniv-qa-src
+mkdir -p /tmp/miniv-qa-home /tmp/miniv-qa-run
+HOME=/tmp/miniv-qa-home XDG_RUNTIME_DIR=/tmp/miniv-qa-run bash install.sh --prefix /tmp/miniv-qa --models-dir /tmp/miniv-qa-models \
+  --backend cpu --no-engine --no-deps --no-start
+MINIV_STACK_HOME=/tmp/miniv-qa MINIV_HEALTH_PORT=18788 MINIV_HEALTH_BIND=0.0.0.0 python3 /tmp/miniv-qa/bin/miniv-health-api.py
+# abrir http://<ip-lan>:18788/  · cerrar: fuser -k 18788/tcp && rm -rf /tmp/miniv-qa /tmp/miniv-qa-home /tmp/miniv-qa-run /tmp/miniv-qa-src
+```
+
 ## Operación rápida
 
 ```bash

@@ -12,7 +12,7 @@ set -euo pipefail
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PREFIX="$HOME/.local/share/miniv-stack"
 MODELS_DIR="$HOME/models/gguf"
-DO_BUILD=1; DO_START=1; DO_DEPS=1; WITH_LANES=0; WITH_WIKI=0; WITH_LIBRARIAN=0; DRY_RUN=0
+DO_BUILD=1; DO_START=1; DO_DEPS=1; DO_ENGINE=1; WITH_LANES=0; WITH_WIKI=0; WITH_LIBRARIAN=0; DRY_RUN=0
 BACKEND="auto"; JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"; EXTRA_CMAKE=""
 FORK_URL="https://github.com/TheTom/llama-cpp-turboquant.git"
 FORK_REF="fca3093c9e6544476bbb2a139a25e17dd63627e1"
@@ -33,6 +33,7 @@ Usage: install.sh [options]
   --prefix DIR        install root (default: $PREFIX)
   --models-dir DIR    where your GGUF files live (default: $MODELS_DIR)
   --no-build          skip building the engine (use an existing $PREFIX/engine/src/build-* tree)
+  --no-engine         control-plane only (Command Center / Health API QA or an existing router): skip the engine binary check; implies --no-build
   --no-deps           do not try to install build dependencies
   --no-start          install files/units but do not enable or start anything
   --backend NAME      auto (default: detect hardware and recommend) | vulkan (official, measured on MiniV) | cuda (NVIDIA + CUDA toolkit) | metal (macOS, experimental) | cpu
@@ -51,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --prefix) PREFIX="$2"; shift 2;;
     --models-dir) MODELS_DIR="$2"; shift 2;;
     --no-build) DO_BUILD=0; shift;;
+    --no-engine) DO_ENGINE=0; DO_BUILD=0; shift;;
     --no-deps) DO_DEPS=0; shift;;
     --no-start) DO_START=0; shift;;
     --backend) BACKEND="$2"; shift 2;;
@@ -98,7 +100,7 @@ log "Plan"
 info "os=$OS distro=${DISTRO:-n/a} arch=$ARCH backend=$BACKEND jobs=$JOBS"
 info "prefix=$PREFIX"
 info "models_dir=$MODELS_DIR"
-if [[ $DO_BUILD == 1 ]]; then info "engine: clone $FORK_URL @ $FORK_REF + MiniV patches + build"; else info "engine: reuse existing build"; fi
+if [[ $DO_ENGINE == 0 ]]; then info "engine: skipped (--no-engine: control-plane only)"; elif [[ $DO_BUILD == 1 ]]; then info "engine: clone $FORK_URL @ $FORK_REF + MiniV patches + build"; else info "engine: reuse existing build"; fi
 info "options: deps=$DO_DEPS start=$DO_START lanes=$WITH_LANES wiki-llm=$WITH_WIKI librarian=$WITH_LIBRARIAN dry_run=$DRY_RUN"
 if [[ "$DRY_RUN" == "1" ]]; then exit 0; fi
 if [[ "$DETECT_JSON" != "" && -t 0 ]]; then  # interactive only: let the user accept the recommendation or abort
@@ -184,7 +186,11 @@ if [[ "$DO_BUILD" == "1" ]]; then
   [[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] || die "llama-server not produced"
   info "$("$ENGINE_SRC/$BUILD_DIR/bin/llama-server" --version 2>&1 | head -n 1)"
 fi
-[[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] || die "engine binary missing: $ENGINE_SRC/$BUILD_DIR/bin/llama-server (run without --no-build)"
+if [[ "$DO_ENGINE" == "1" ]]; then
+  [[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] || die "engine binary missing: $ENGINE_SRC/$BUILD_DIR/bin/llama-server (run without --no-build)"
+else
+  warn "--no-engine: control-plane install only (no engine check); the router/lane units will not start until an engine is built"
+fi
 
 # ---------------------------------------------------------------- files
 log "Installing files into $PREFIX"
@@ -314,7 +320,7 @@ cat <<EOF
   Command Center http://127.0.0.1:8788/   (Stack Home SPA: live metrics, services, guards, journal, runbooks — read-only by default)
   Control         opt-in: bash $REPO_DIR/scripts/enable-control.sh   (token-guarded restart/smoke from the SPA)
   Health API      http://127.0.0.1:8788/health   ($PREFIX/bin/miniv-health-api.py)
-  Build           backend=$BACKEND -> $BUILD_DIR   (details: $PREFIX/state/build-info.json)
+  Build           backend=$BACKEND -> $BUILD_DIR   $( [[ "$DO_ENGINE" == "1" ]] || printf '[engine not installed: --no-engine] ' )(details: $PREFIX/state/build-info.json)
   Docs           $PREFIX/docs/  · recipes: $PREFIX/recipes/
   Logs           journalctl --user -u miniv-router.service -f
   Uninstall      bash $REPO_DIR/scripts/uninstall.sh
