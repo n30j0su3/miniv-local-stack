@@ -79,7 +79,7 @@ The world is chosen from the use scene: a homelab operator at a desk, often in l
 - Alerts come before metrics; the question is "is it OK, and if not, what do I do?"
 - LEDs (green / amber / red / unlit) are the only saturated colors on the panel.
 - Seven-segment counters and VFD words for the four headline readouts; segmented LED bars for ratios.
-- Navigation as function keys with a number and an attention LED; the keyboard digits 1-7 do the same.
+- Navigation as function keys with a number and an attention LED; the keyboard digits 1-6 do the same. The key column is sticky: navigation never scrolls away.
 - Monospace is reserved for data and measurements; prose and controls use the system sans.
 
 ## Colors
@@ -117,16 +117,16 @@ Graphite bezel over near-black wells, with mint-white readouts and LED status co
 - **Label** (600, 11px, +0.14em, uppercase): engraved legends on wells, readouts, meters, keys and the key column.
 - **Data** (500, 12.5px): values, tables, journal, presets.
 - **Readout word** (800, 30px, +0.10em): the VFD word (UP / DOWN) in the Router readout.
-- **Key hint** (600, 11px mono): the small letter inside a key that names its shortcut (R, 1-7).
+- **Key hint** (600, 11px mono): the small letter inside a key that names its shortcut (R, 1-6).
 
 ### Named Rules
 **The Mono Is Measurement Rule.** Monospace appears only where a value, a unit or raw output is shown. Sentences are never set in mono.
 
 ## Layout
 
-A front panel in three bands: a status strip on top (brand, four LEDs, last/next update, the keys Refresh and language), the body (a 212px function-key column on the left, the display area on the right), and a footnote bar with the keyboard map. The display area is a single-column grid of wells with 16px gaps and 22px lateral padding; readouts sit in a 4-column row that folds to 2 columns under 1120px, and under 920px the key column becomes a horizontal key strip above the display. Wells never nest inside wells.
+A front panel in three bands: a status strip on top (brand, four LEDs, last/next update, the keys Refresh and language), the body (a sticky 244px function-key column on the left, the display area on the right), and a footnote bar with the keyboard map. The display area is a single-column grid of wells with 16px gaps and 22px lateral padding; readouts sit in a 4-column row that folds to 2 columns under 1120px, and under 920px the key column becomes a horizontal key strip above the display. Wells never nest inside wells.
 
-**Key Characteristics:** one view visible at a time, encoded in the URL hash (`#/router`, `#/guards`); the panel view reads top-down as LEDs, alerts, counters, meters, trace, table.
+**Key Characteristics:** one view visible at a time, encoded in the URL hash (`#/router`, `#/services`); actions live inside the view that needs them (router restart with its guards, service actions with the token), never in a separate control view; the panel view reads top-down as LEDs, alerts, counters, meters, trace, table.
 
 ## Elevation & Depth
 
@@ -152,9 +152,11 @@ One radius for the whole panel: a machined 6px (`--r`). Grooves are 1px lighter-
 - **Default:** raised bezel key (#24292e to #1c2024). **Hover:** one step lighter. **Active / current:** pressed, translated 2px down.
 - **Danger** (restart router): the label tints to #ffc2c8 and the key's LED glows red; still a confirm dialog before anything runs.
 - **Disabled:** 45% opacity, no travel (control OFF).
+- **Service actions** (Servicios & lanes): compact keys in a wrapping row inside the table cell (Iniciar / Parar / Reiniciar, plus Limpiar failed for a failed unit). Disabled while control OFF; the router row offers only the guarded restart and the API row none. Secondary text under a cell value (unit description, probe details) is an 11.5px sans line that wraps, never a truncated string.
+- **Recipe command** (Runbooks & recetas): the real router command in a VFD-colored pre block that wraps anywhere, with cwd and the keys Copy / How to run; runbooks and recipes render in the modal as 13px Markdown (headings, lists, tables, code wells) from escaped text.
 
 ### Function keys (navigation)
-- Vertical column grouped as Observar / Actuar / Consultar; each key shows its digit, an attention LED and the label. The LED lights red when the view holds a failure, amber when it holds a warning, unlit otherwise. Digits 1-7 on the keyboard select the same views.
+- Sticky vertical column (top: 0, scrolls internally if the viewport is short) grouped as Observar / Consultar with an engraved rule per group; each key is a 38px row with an engraved keycap digit, the label and the attention LED flush right. The LED lights red when the view holds a failure, amber when it holds a warning, unlit otherwise. Digits 1-6 on the keyboard select the same views; the label is wide enough that no key is ellipsized at desktop. Under 920px the column becomes a sticky horizontal strip above the display (digits and labels only).
 
 ### Wells (containers)
 - **Corner Style:** 6px. **Background:** well (#0a0c0e), recessed. **Header:** 11px uppercase legend with an optional 11px caption on the right, separated by a 1px line. No border, no nesting.
@@ -190,3 +192,15 @@ One radius for the whole panel: a machined 6px (`--r`). Grooves are 1px lighter-
 - **Don't** nest a well inside a well or add a colored border to a card.
 - **Don't** enable a control when the API reports control OFF, and never skip the confirm dialog or the server-side guards.
 - **Don't** load any resource from a CDN; the panel is served from the local Health API only.
+
+## Impeccable gate review (accepted findings)
+The CLI gate (`impeccable` detector, report mode) returns 0 errors. The warnings it still raises are deliberate instrument
+conventions, reviewed here so nobody "fixes" them by accident:
+- **tiny-text (11px legends, 7 findings):** the Label role is an engraved legend, not body text; body copy is 12.5px/1.5 and
+  the layout audit enforces >= 10.4px everywhere and >= 4.5:1 contrast. Raising legends would break the key column width.
+- **all-caps-body (1):** the status strip and well legends are uppercase by design (rack-panel engraving); the longest
+  uppercase run is a 40-char caption, never a passage.
+- **overused-font (system sans):** system fonts on purpose (see Type / Character); the instrument should not carry a
+  brand face, and no CDN is allowed.
+- **advisories design-system-color / radius / font-size (10):** every value comes from the tokens above; the advisories
+  fire because the detector reads the compiled CSS, not `DESIGN.md`.

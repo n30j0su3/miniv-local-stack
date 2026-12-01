@@ -63,13 +63,41 @@ class StackHomeStaticTest(unittest.TestCase):
         Every section.view is hidden unless its id matches the hash view, and [hidden] beats any display rule."""
         self.assertIn("[hidden]{display:none!important}", self.html)
         sections = re.findall(r'<section class="view" id="(sec-[a-z]+)"', self.html)
-        self.assertEqual(len(sections), 7)
+        self.assertEqual(len(sections), 6)
         targets = re.findall(r'data-action="nav" data-target="([a-z]+)"', self.html)
         self.assertEqual(sorted("sec-" + t for t in set(targets)), sorted(sections))
         self.assertIn("s.hidden=s.id!=='sec-'+v", self.script)
         self.assertIn("window.addEventListener('hashchange',applyRoute)", self.script)
         hidden = re.findall(r'<section class="view" id="sec-[a-z]+"( hidden)?', self.html)
-        self.assertEqual([h for h in hidden], [""] + [" hidden"] * 6, "only the panel view is visible by default")
+        self.assertEqual([h for h in hidden], [""] + [" hidden"] * 5, "only the panel view is visible by default")
+
+    def test_nav_is_sticky_and_matches_views(self):
+        """Maintainer QA (2026-12-01): the nav is navigation, so it must stay fixed while the content scrolls, and the
+        keyboard range, the nav targets and VIEWS must describe the same six views (no dead keys, no orphan view)."""
+        self.assertIn(".fkeys{position:sticky;top:0", self.html)
+        views = re.search(r"var VIEWS=\[([^\]]+)\]", self.script).group(1)
+        self.assertEqual(re.findall(r"'([a-z]+)'", views), ["panel", "router", "services", "journal", "host", "docs"])
+        self.assertIn("+ev.key<=VIEWS.length", self.script)
+        self.assertNotIn("sec-guards", self.html)
+
+    def test_service_actions_are_gated_by_control(self):
+        """Start/stop/restart buttons exist for every stack unit but are disabled unless control is ON (and the API
+        rejects the call anyway); the router keeps its guarded restart path and the API never restarts itself."""
+        self.assertIn("a==='svc'", self.script)
+        self.assertIn("""data-action="svc" data-cmd="'""", self.script)
+        self.assertIn("+(can?'':' disabled')", self.script)
+        self.assertGreaterEqual(self.html.count('data-action="restart-router"'), 2)
+        self.assertIn("miniv-health-api.service')return '<div class=\"acts\"><span class=\"dim\"", self.script)
+        for cmd in ("start", "stop", "restart", "reset-failed"):
+            self.assertIn(f"b('{cmd}'", self.script)
+
+    def test_markdown_lite_escapes_text(self):
+        """Runbooks/recipes are rendered with mdLite(): every text fragment goes through esc(); only tag names are emitted."""
+        body = self.script[self.script.index("function mdLite("):self.script.index("function showMd(")]
+        self.assertNotIn("innerHTML", body)
+        self.assertGreaterEqual(body.count("esc("), 6)
+        self.assertNotRegex(body, r"\+m\[2\](?!\s*;)|\+ln(?!\.)")  # raw text is never concatenated without esc()
+        self.assertIn("safe: mdLite() escapes every text fragment", self.script)
 
     def test_alerts_come_before_metrics(self):
         """The operator's question is 'is my stack OK, and if not, what do I do?': alerts precede every KPI."""

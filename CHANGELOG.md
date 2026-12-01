@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0 — 2026-12-01
+
+### Command Center v7.1: servicios gestionables, recetas de modelos, nav fijo (feedback de QA)
+- **Servicios & lanes gestiona servicios.** La Health API pasa a **2.1.0**: `/api/status` entrega `stack_units` (todas
+  las unidades systemd --user del stack: servicios, timers, watchdogs, las `failed`), `control_units` (allowlist) y
+  `recipe` (la orden que realmente corre `miniv-router.service`, leída de `ExecStart`: binario + flags + cwd). El
+  panel lista cada unidad con estado, tipo, reinicios, desde, probe y acciones **Iniciar / Parar / Reiniciar** (+
+  **Limpiar failed** para unidades en `failed`), con confirmación y la respuesta de la API en pantalla. Reglas que no
+  cambian: la API nunca se reinicia a sí misma, el router solo por su camino guardado (lock / lease / slot / dos
+  chequeos idle), plantillas `@` sin acciones, y todo deshabilitado (y rechazado con `403`) mientras el control esté OFF.
+- **La vista "Guardas & control" desaparece** (no tenía uso para el usuario común): el circuito de guardas vive ahora
+  junto al único botón que lo necesita (Router & modelos → Reinicio del router) y el token junto a las acciones
+  (Servicios & lanes). Seis vistas: Panel, Router & modelos, Servicios & lanes, Journal, Host & build, Runbooks & recetas.
+- **Recetas para correr los modelos.** Nueva vista **Runbooks & recetas**: *Receta activa* (comando real del router,
+  copiable, con cwd), *Recetas* (`recipes/*.md`) y *Runbooks* (`docs/*.md`) renderizados en el panel con un Markdown
+  mínimo y escapado (títulos, listas, tablas, bloques de código). Nuevo runbook `docs/run-llama-server.md`: dónde está el
+  binario compilado, el launcher, forma A (presets INI, la del router) y forma B (un modelo con flags en la línea de
+  comandos), flags por backend y cómo saber que arrancó bien.
+- **Nav fijo.** La columna de teclas de función es `position: sticky` (también en móvil como tira horizontal), más ancha
+  para que ninguna etiqueta se trunque, teclas con keycap numérico grabado, LED de atención alineado a la derecha y
+  grupos con línea de grabado. Dígitos 1–6; un dígito fuera de rango no hace nada.
+- Regresión estática ampliada (nav sticky + teclado = `VIEWS`, acciones de servicio gated por control, `mdLite()` escapa
+  todo el texto, seis secciones). QA de navegador read-only sobre la instancia LAN: 56/56 checks, 0 errores de consola;
+  auditoría de layout 18/18 (6 vistas × 3 viewports) sin clipping, solapes ni contraste < 4.5:1.
+
 ## 0.3.0 — 2026-12-01
 
 ### Command Center v7: panel frontal de la máquina

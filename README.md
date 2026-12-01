@@ -145,13 +145,19 @@ runbooks del prefix. Todo sale de `/api/status` (router `/health`, `/props`, `/v
 ES/EN; sin CDN ni recursos remotos; `escapeHtml` en todo valor interpolado.
 
 Diseñado como el **panel frontal de la máquina** (`PRODUCT.md`, `DESIGN.md`): franja de estado con LEDs, teclas de función
-(1–7 en el teclado, vista actual en el hash de la URL `#/router`, `#/guards`…) y una sola vista visible a la vez. La vista
-Panel responde primero a «¿está sano el stack y, si no, qué hago?»: alertas arriba (con salto a la vista que lo resuelve),
-contadores de 7 segmentos (modelos cargados, decode tok/s, slots ocupados, prefill tok/s), medidores LED de RAM/VRAM,
-traza de decode y la tabla de unidades con reinicios.
+(1–6 en el teclado, vista actual en el hash de la URL `#/router`, `#/services`…) en una columna **fija** mientras el
+contenido hace scroll, y una sola vista visible a la vez. La vista Panel responde primero a «¿está sano el stack y, si
+no, qué hago?»: alertas arriba (con salto a la vista que lo resuelve), contadores de 7 segmentos (modelos cargados,
+decode tok/s, slots ocupados, prefill tok/s), medidores LED de RAM/VRAM, traza de decode y la tabla de unidades.
+
+Las seis vistas: **Panel**, **Router & modelos** (presets, slots, y el reinicio guardado con su circuito de guardas
+lock / lease / slot), **Servicios & lanes** (todas las unidades systemd --user del stack con estado, reinicios, probe
+y acciones iniciar / parar / reiniciar / limpiar failed cuando el control está ON), **Journal** (acotado, por unidad),
+**Host & build** y **Runbooks & recetas** (la receta activa leída de systemd — binario compilado + flags que corre el
+router ahora — más `recipes/*.md` y `docs/*.md` renderizados en el panel).
 
 **Administrable por opt-in, fail-closed.** Por defecto la API es read-only. Para habilitar las acciones (reiniciar
-router, smoke, start/stop/restart de lanes) desde el panel:
+router, smoke, start / stop / restart / reset-failed de servicios, timers y lanes) desde el panel:
 
 ```bash
 bash scripts/enable-control.sh            # crea SOLO el drop-in miniv-health-api.service.d/control.conf (MINIV_STACK_ALLOW_CONTROL=1) y reinicia esa unidad

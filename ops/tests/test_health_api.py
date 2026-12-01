@@ -32,6 +32,17 @@ case "$*" in
     if [[ -e "$FAKE_STATE/active/$u" ]]; then echo "ActiveState=active"; else echo "ActiveState=inactive"; fi
     echo "ActiveEnterTimestamp=Tue 2026-12-01 10:00:00 UTC";;
   "list-timers"*) echo "n/a n/a n/a n/a miniv-router-healthcheck.timer miniv-router-healthcheck.service";;
+  *" list-units "*)
+    echo "miniv-router.service loaded active running MiniV llama.cpp router"
+    echo "miniv-health-api.service loaded active running MiniV health API"
+    echo "miniv-router-watchdog.timer loaded active waiting MiniV router watchdog"
+    echo "miniv-daily-smoke.service loaded failed failed MiniV daily smoke"
+    echo "miniv-lane@chat.service loaded active running MiniV lane chat"
+    echo "ssh-agent.service loaded active running OpenSSH agent";;
+  *"-p ExecStart --value") u="$3"; [[ "$u" == "miniv-router.service" ]] || exit 1
+    echo "{ path=/tmp/u/.local/share/miniv-stack/bin/llama-server-miniv ; argv[]=/tmp/u/.local/share/miniv-stack/bin/llama-server-miniv --host 127.0.0.1 --port 9161 --models-preset /tmp/u/.local/share/miniv-stack/router/miniv-router-models.ini --cache-ram 4096 ; ignore_errors=no ; start_time=[n/a] }";;
+  *"-p WorkingDirectory --value") u="$3"; [[ "$u" == "miniv-router.service" ]] || exit 1
+    echo "/tmp/u/.local/share/miniv-stack/router";;
   *"--failed"*) [[ -f "$FAKE_STATE/failed" ]] && cat "$FAKE_STATE/failed"; exit 0;;
   *) exit 0;;
 esac
@@ -114,6 +125,8 @@ class HealthApiTest(unittest.TestCase):
         os.environ["FAKE_STATE"] = str(cls.state)
         (cls.prefix / "ui/miniv-stack-home.html").write_text("<!doctype html><title>MiniV Stack Home</title>ok")
         (cls.prefix / "docs/operations.md").write_text("# operations\n")
+        (cls.prefix / "recipes").mkdir(exist_ok=True)
+        (cls.prefix / "recipes/default-35b-moe-q6.md").write_text("# recipe\n")
         (cls.prefix / "lanes/config/miniv-lanes.json").write_text(json.dumps({"lanes": [{"name": "chat"}, {"name": "pi-dev"}]}))
         (cls.prefix / "router/miniv-router-models.ini").write_text('[model:architect-35b-q6]\nmodel=__MINIV_MODELS_DIR__/architect-35b-q6.gguf\nalias=default\nctx-size=131072\ncache-type-k=q8_0\nspec-type=flash-next\n')
         (cls.prefix / "state/admin.token").write_text("tok-123\n")
@@ -266,11 +279,21 @@ class HealthApiTest(unittest.TestCase):
     def test_docs_list_fetch_and_traversal(self):
         self.start(False)
         code, body = self.req("GET", "/api/docs")
-        self.assertEqual(json.loads(body)["docs"][0]["name"], "operations.md")
+        items = json.loads(body)["docs"]
+        self.assertEqual([i["name"] for i in items], ["operations.md", "default-35b-moe-q6.md"])
+        self.assertEqual([i["group"] for i in items], ["runbook", "recipe"])
         code, body = self.req("GET", "/docs/operations.md")
         self.assertEqual((code, body), (200, b"# operations\n"))
+        code, body = self.req("GET", "/docs/default-35b-moe-q6.md")  # recipes are served by the same safe route
+        self.assertEqual((code, body), (200, b"# recipe\n"))
         self.assertEqual(self.req("GET", "/docs/..%2F..%2Fbin%2Fsystemctl")[0], 400)
         self.assertEqual(self.req("GET", "/docs/nope.md")[0], 404)
+        # a name present in BOTH folders (README.md) is addressable by group; bare name = runbook first
+        (mha.APP.recipes / "operations.md").write_text("# recipe ops\n")
+        self.assertIn("# operations", self.req("GET", "/docs/operations.md")[1].decode())
+        self.assertIn("# recipe ops", self.req("GET", "/docs/recipe/operations.md")[1].decode())
+        self.assertEqual(self.req("GET", "/docs/bogus/operations.md")[0], 400)
+        self.assertEqual(self.req("GET", "/docs/recipe/..%2F..%2Fbin%2Fx")[0], 400)
 
     # ------------------------------------------------------------------ control
     def test_control_disabled_403(self):
@@ -297,6 +320,41 @@ class HealthApiTest(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/control", token="tok-123", body={"action": "restart", "target": "service:miniv-health-api.service"})[0], 404)
         code, _ = self.req("POST", "/api/control", token="tok-123", body={"action": "restart", "target": "service:wiki-llm.service"})
         self.assertEqual(code, 200)
+
+    def test_stack_units_allowlist_and_active_recipe(self):
+        self.start(False)
+        app = mha.APP
+        units = {u["unit"] for u in app.stack_units()}
+        self.assertIn("miniv-daily-smoke.service", units)
+        self.assertIn("miniv-router-watchdog.timer", units)
+        self.assertNotIn("ssh-agent.service", units)  # foreign units never appear
+        allow = app.controllable_services()
+        self.assertIn("miniv-daily-smoke.service", allow)
+        self.assertIn("wiki-llm.service", allow)
+        self.assertNotIn("miniv-router.service", allow)  # router: own guarded path
+        self.assertNotIn("miniv-health-api.service", allow)  # the API never restarts itself
+        self.assertNotIn("miniv-lane@chat.service", allow)  # lane templates use lane:<name>
+        r = app.active_recipe()
+        assert r is not None
+        self.assertEqual(r["argv"][0], "/tmp/u/.local/share/miniv-stack/bin/llama-server-miniv")
+        self.assertIn("--cache-ram", r["argv"])
+        self.assertEqual(r["cwd"], "/tmp/u/.local/share/miniv-stack/router")
+        code, body = self.req("GET", "/api/status")
+        d = json.loads(body)
+        self.assertEqual(d["control_units"], allow)
+        self.assertEqual(d["recipe"]["argv"], r["argv"])
+        self.assertTrue(any(u["unit"] == "miniv-daily-smoke.service" and u["active"] == "failed" for u in d["stack_units"]))
+
+    def test_service_control_reset_failed_and_allowlist(self):
+        self.start(True)
+        code, body = self.req("POST", "/api/control", token="tok-123", body={"action": "reset-failed", "target": "service:miniv-daily-smoke.service"})
+        self.assertEqual(code, 200, body)
+        self.assertIn("reset-failed miniv-daily-smoke.service", self.log.read_text())
+        self.assertEqual(self.req("POST", "/api/control", token="tok-123", body={"action": "stop", "target": "service:miniv-router-watchdog.timer"})[0], 200)
+        self.assertEqual(self.req("POST", "/api/control", token="tok-123", body={"action": "stop", "target": "service:miniv-router.service"})[0], 404)
+        self.assertEqual(self.req("POST", "/api/control", token="tok-123", body={"action": "reset-failed", "target": "lane:chat"})[0], 400)
+        self.assertEqual(self.req("POST", "/api/control", token="tok-123", body={"action": "reset-failed", "target": "router"})[0], 400)
+        self.assertNotIn("stop miniv-router.service", self.log.read_text())
 
     def test_router_restart_fail_closed_with_lock(self):
         self.start(True)

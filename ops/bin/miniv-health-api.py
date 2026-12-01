@@ -22,6 +22,7 @@ import hmac
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -33,14 +34,16 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 SERVICE_UNITS = (  # kind, unit, probe url (optional)
     ("router", "miniv-router.service", "{router}/health"),
     ("health", "miniv-health-api.service", None),
     ("optional", "wiki-llm.service", "http://127.0.0.1:9120/"),
     ("optional", "local-librarian-mcp.service", None),
 )
-CONTROL_SERVICE_UNITS = {"wiki-llm.service", "local-librarian-mcp.service"}
+CONTROL_SERVICE_UNITS = {"wiki-llm.service", "local-librarian-mcp.service"}  # fixed extras; stack units are discovered from systemd
+CONTROL_ACTIONS = ("start", "stop", "restart", "reset-failed")  # reset-failed only applies to service: targets
+SELF_UNIT = "miniv-health-api.service"  # the API never restarts itself from a request
 LANE_TEMPLATE = "miniv-lane@"
 SAFE_UNIT_RE = re.compile(r"^(miniv-[a-z0-9@._-]+|wiki-llm\.service|local-librarian-mcp\.service)$")
 DOC_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+\.md$")
@@ -92,6 +95,7 @@ class App:
         self.restart_wait = int(e.get("MINIV_RESTART_WAIT") or "240")
         self.ui = self.home / "ui/miniv-stack-home.html"
         self.docs = self.home / "docs"
+        self.recipes = self.home / "recipes"
         self.presets_ini = self.home / "router/miniv-router-models.ini"
         self.build_info = self.home / "state/build-info.json"
 
@@ -141,6 +145,46 @@ class App:
         rows = [line.strip() for line in text.splitlines() if line.strip()]
         stack = [r for r in rows if r.split()[0].startswith(self.STACK_UNIT_PREFIXES)]
         return stack[:30], [r for r in rows if r not in stack][:30]
+
+    def stack_units(self) -> list[dict[str, object]]:
+        """Every service/timer unit of THIS stack known to systemd (services, timers, watchdogs, failed ones).
+        Empty without a user bus (tests, --no-start installs): nothing is invented."""
+        code, text = run(["systemctl", "--user", "list-units", "--all", "--type=service,timer", "--no-legend", "--plain", "--no-pager"], 10)
+        if code != 0:
+            return []
+        out: list[dict[str, object]] = []
+        for ln in text.splitlines():
+            parts = ln.split()
+            if len(parts) < 4 or not parts[0].startswith(self.STACK_UNIT_PREFIXES):
+                continue
+            out.append({"unit": parts[0], "load": parts[1], "active": parts[2], "sub": parts[3], "description": " ".join(parts[4:])})
+        return out
+
+    def controllable_services(self) -> list[str]:
+        """Units the control plane may act on through service:<unit>: the stack's services and timers, except the
+        router (own guarded path: restart only, fail-closed), the API itself and lane templates (lane:<name> path)."""
+        skip = {"miniv-router.service", SELF_UNIT}
+        found = {str(u["unit"]) for u in self.stack_units() if str(u["unit"]) not in skip and "@" not in str(u["unit"])}
+        return sorted(found | CONTROL_SERVICE_UNITS)
+
+    def active_recipe(self) -> dict[str, object] | None:
+        """The command the router unit really runs, read from systemd (read-only): compiled binary + flags + cwd.
+        This is the only 'recipe' that is guaranteed to match what is serving right now."""
+        code, text = run(["systemctl", "--user", "show", "miniv-router.service", "-p", "ExecStart", "--value"], 10)
+        if code != 0:
+            return None
+        argv: list[str] = []
+        for block in text.split("\n"):
+            m = re.search(r"argv\[\]=(.*?)(?: ; |}$)", block.strip())
+            if m:
+                try:
+                    argv = shlex.split(m.group(1))
+                except ValueError:
+                    argv = m.group(1).split()
+        if not argv:
+            return None
+        code, cwd = run(["systemctl", "--user", "show", "miniv-router.service", "-p", "WorkingDirectory", "--value"], 10)
+        return {"unit": "miniv-router.service", "source": "systemd", "argv": argv, "cwd": cwd.strip() if code == 0 and cwd.strip() else None}
 
     def presets(self) -> list[dict[str, object]]:
         try:
@@ -323,6 +367,7 @@ class App:
             "router": router, "presets": self.presets(), "services": services, "timers": self.timers(), "failed": failed,
             "other_failed": other_failed,
             "host": self.host_status(), "guards": self.guards(),
+            "stack_units": self.stack_units(), "control_units": self.controllable_services(), "recipe": self.active_recipe(),
         }
 
     # ------------------------------------------------------------ control
@@ -343,8 +388,8 @@ class App:
         return False, "health ok, waiting for a loaded model"
 
     def control(self, action: str, target: str) -> tuple[int, dict[str, object]]:
-        if action not in ("start", "stop", "restart"):
-            return 400, {"error": "action must be start|stop|restart"}
+        if action not in CONTROL_ACTIONS:
+            return 400, {"error": "action must be start|stop|restart|reset-failed"}
         if target == "router":
             if action != "restart":
                 return 400, {"error": "router only supports restart"}
@@ -367,13 +412,15 @@ class App:
             return (200 if ready else 504), {"ok": ready, "elapsed_s": round(time.time() - t0, 1), "last": last, "target": "miniv-router.service", "action": "restart"}
         if target.startswith("lane:"):
             name = target[5:]
+            if action == "reset-failed":
+                return 400, {"error": "reset-failed only applies to service:<unit>"}
             if name not in self.lanes():
                 return 404, {"error": f"unknown lane: {name}"}
             code, text = run(["systemctl", "--user", action, f"{LANE_TEMPLATE}{name}"], 60)
             return (200 if code == 0 else 500), {"ok": code == 0, "target": f"{LANE_TEMPLATE}{name}", "action": action, "details": text[:200]}
         if target.startswith("service:"):
             unit = target[8:]
-            if unit not in CONTROL_SERVICE_UNITS:
+            if unit not in self.controllable_services():  # fail-closed: only units systemd knows as ours, never the router or the API itself
                 return 404, {"error": f"service not controllable: {unit}"}
             code, text = run(["systemctl", "--user", action, unit], 60)
             return (200 if code == 0 else 500), {"ok": code == 0, "target": unit, "action": action, "details": text[:200]}
@@ -392,11 +439,29 @@ class App:
         code, text = run(["journalctl", "--user", "-u", unit, "-n", str(n), "--no-pager", "-o", "short-iso"], 10)
         return 200, {"unit": unit, "lines": text.splitlines() if code == 0 else [f"journalctl rc={code}: {text[:200]}"]}
 
-    def docs_list(self) -> list[dict[str, object]]:
+    def _md_list(self, folder: Path, group: str) -> list[dict[str, object]]:
         try:
-            return [{"name": p.name, "bytes": p.stat().st_size} for p in sorted(self.docs.glob("*.md"))]
+            return [{"name": p.name, "bytes": p.stat().st_size, "group": group} for p in sorted(folder.glob("*.md"))]
         except Exception:
             return []
+
+    def docs_list(self) -> list[dict[str, object]]:
+        return self._md_list(self.docs, "runbook")
+
+    def recipes_list(self) -> list[dict[str, object]]:
+        return self._md_list(self.recipes, "recipe")
+
+    def resolve_doc(self, name: str, group: str | None = None) -> Path | None:
+        """The name must be a plain .md file that stays inside its folder. With a group (`runbook` | `recipe`) only that
+        folder is searched, so two files called README.md stay addressable; without it, runbooks first, then recipes."""
+        if not DOC_NAME_RE.match(name):
+            return None
+        folders = {"runbook": (self.docs,), "recipe": (self.recipes,)}.get(group or "", (self.docs, self.recipes))
+        for folder in folders:
+            f = (folder / name).resolve()
+            if folder.resolve() in f.parents and f.is_file():
+                return f
+        return None
 
 
 APP = App()
@@ -456,15 +521,21 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, APP.status())
             return
         if path == "/api/docs":
-            self._json(200, {"docs": APP.docs_list()})
+            self._json(200, {"docs": APP.docs_list() + APP.recipes_list()})
             return
         if path.startswith("/docs/"):
             name = path[len("/docs/"):]
+            group = None
+            if "/" in name:  # /docs/<runbook|recipe>/<name>: addresses a file that exists in both folders (README.md)
+                group, _, name = name.partition("/")
+                if group not in ("runbook", "recipe"):
+                    self._json(400, {"error": "invalid doc group"})
+                    return
             if not DOC_NAME_RE.match(name):
                 self._json(400, {"error": "invalid doc name"})
                 return
-            f = (APP.docs / name).resolve()
-            if APP.docs.resolve() not in f.parents or not f.exists():
+            f = APP.resolve_doc(name, group)
+            if f is None:
                 self._json(404, {"error": "doc not found"})
                 return
             self._send(200, "text/plain; charset=utf-8", f.read_bytes())

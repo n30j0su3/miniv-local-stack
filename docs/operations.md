@@ -34,6 +34,12 @@ El unit base (`ops/systemd/miniv-router.service`) trae `--cache-ram 2048`; el dr
 final por orden alfabético). Para cambiar un flag: edita **el drop-in** (repite todos los flags), `daemon-reload`,
 reinicia en idle. El INI **no** controla `--cache-ram` (un cambio ahí no tiene efecto: una sola fuente de verdad).
 
+### Correr llama-server a mano (recetas)
+El runbook con el binario compilado, el launcher y los flags está en [`run-llama-server.md`](run-llama-server.md):
+forma A con presets INI (la del router), forma B con un modelo y flags en la línea de comandos. El Command Center
+muestra en **Runbooks & recetas → Receta activa** la orden exacta que corre `miniv-router.service` ahora, leída de
+systemd, para que no tengas que adivinar qué flags están vigentes.
+
 ## Lanes (si instalaste con `--lanes`)
 
 ```bash
@@ -55,6 +61,22 @@ Síntoma: watchdog en `maintenance`, `miniv-router-maintenance.lock` apunta a un
 miniv-flash-custody recover-orphan     # escribe recibo (boot_id + backup) y elimina el lock
 ```
 Nunca borres el lock a mano: el recibo es la evidencia de que fue una recuperación, no un descuido.
+
+## Gestionar servicios desde el Command Center (opt-in)
+Por defecto la Health API es read-only y el panel muestra las acciones deshabilitadas. Con control ON
+(`scripts/enable-control.sh` + token `X-Miniv-Token`, ver README) la vista **Servicios & lanes** lista todas las
+unidades systemd --user del stack (servicios, timers, watchdogs, lanes, las `failed`) y permite, por fila:
+
+| Acción | Target | Qué hace |
+|---|---|---|
+| Iniciar / Parar / Reiniciar | `service:<unit>` (servicios y timers del stack; las plantillas `@` no) | `systemctl --user start|stop|restart` |
+| Limpiar failed | `service:<unit>` | `systemctl --user reset-failed` |
+| Iniciar / Parar / Reiniciar | `lane:<name>` | lanes instalados con `--lanes` |
+| Reiniciar (guardado) | router | el único camino para el router: fail-closed (lock, lease, slot, dos chequeos idle) |
+
+Reglas: la API nunca se reinicia a sí misma desde una petición, el router solo se reinicia por su camino guardado,
+y un timer parado no vuelve a dispararse hasta que lo inicies. Cada acción pide confirmación en el panel y deja
+la respuesta de la API (o el `409` con el motivo) en pantalla.
 
 ## Model Operator
 

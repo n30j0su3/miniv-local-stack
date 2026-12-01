@@ -47,7 +47,8 @@ button,select,input{font:inherit}
 .spacer{flex:1 1 auto}
 .meta{display:flex;gap:14px;align-items:center;font:12px var(--mono);color:var(--legend2);white-space:nowrap}
 .meta b{color:var(--legend);font-weight:600}
-.keys{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.keys{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.keys .sel{flex:1 1 160px;width:auto;text-overflow:ellipsis}
 /* ---- hardware keys ---- */
 .key{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--r);border:0;background:linear-gradient(180deg,var(--bezel3),var(--bezel2));color:var(--txt);font:600 13px var(--sans);letter-spacing:.02em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.7),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45);transition:background .15s,transform .08s,box-shadow .08s;white-space:nowrap}
 .key:hover:not(:disabled){background:linear-gradient(180deg,#2a3036,#20252a)}
@@ -58,16 +59,16 @@ button,select,input{font:inherit}
 .key.danger .led{background:var(--led-bad);box-shadow:0 0 5px rgba(255,98,114,.6)}
 .key .k{font:600 11px var(--mono);color:var(--legend2);letter-spacing:.04em}
 .key.solid{background:linear-gradient(180deg,#2d333a,#23282e);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px var(--groove),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45)}
-select.sel,input.inp{padding:7px 10px;border-radius:var(--r);border:1px solid var(--groove);background:var(--well);color:var(--txt);font:12.5px var(--mono);box-shadow:inset 0 1px 2px rgba(0,0,0,.7)}
+select.sel,input.inp{max-width:100%;min-width:0;padding:7px 10px;border-radius:var(--r);border:1px solid var(--groove);background:var(--well);color:var(--txt);font:12.5px var(--mono);box-shadow:inset 0 1px 2px rgba(0,0,0,.7)}
 input.inp:disabled{opacity:.5;cursor:not-allowed}
 /* ---- body: function keys column + display ---- */
-.body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
-.fkeys{display:flex;flex-direction:column;gap:6px;padding:14px 12px 14px 22px;border-right:1px solid var(--groove);box-shadow:1px 0 0 var(--groove2)}
-.fkey{justify-content:flex-start;width:100%;padding:9px 12px;gap:10px;text-align:left}
-.fkey .num{font:600 11px var(--mono);color:var(--legend2);min-width:18px;letter-spacing:.02em}
+.body{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:0}
+.fkeys{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:12px 10px 12px 16px;background:linear-gradient(180deg,#171a1e,#121417);border-right:1px solid var(--groove);box-shadow:1px 0 0 var(--groove2);z-index:10;scrollbar-width:thin}
+.fkey{display:grid;grid-template-columns:22px minmax(0,1fr) 10px;align-items:center;width:100%;min-height:38px;padding:4px 10px 4px 8px;gap:9px;text-align:left}
+.fkey .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;background:var(--well);box-shadow:inset 0 1px 0 rgba(0,0,0,.8),inset 0 0 0 1px var(--groove);font:600 11px var(--mono);color:var(--legend2)}.fkey.on .num{color:var(--seg);box-shadow:inset 0 1px 0 rgba(0,0,0,.8),inset 0 0 0 1px rgba(111,245,154,.25)}
 .fkey.on{background:var(--bezel3);box-shadow:inset 0 0 0 1px var(--groove),inset 0 2px 0 rgba(255,255,255,.05),0 0 0 #0b0d0f,0 1px 2px rgba(0,0,0,.3);transform:translateY(2px)}
-.fkey .lbl{flex:1 1 auto}
-.fkeys .group{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--legend2);padding:10px 12px 2px}
+.fkey .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fkeys .group{display:flex;align-items:center;gap:8px;margin:10px 4px 4px;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend2)}.fkeys .group::after{content:"";flex:1 1 auto;height:1px;background:var(--groove)}.fkey .led{justify-self:end}
 .fkeys .side{margin-top:auto;padding:8px 12px 0;font:11px/1.5 var(--mono);color:var(--legend2)}
 .display{padding:18px 22px 28px;display:grid;gap:16px;align-content:start;min-width:0}
 .view{display:grid;gap:16px;min-width:0}
@@ -152,6 +153,22 @@ details>.pad{padding:0 12px 12px}
 .docs{display:grid;gap:6px;padding:12px}
 .docs .key{justify-content:space-between;width:100%;text-align:left}
 .docs .key small{font:500 11.5px var(--sans);color:var(--legend2)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;min-width:180px}
+td .desc{display:block;margin-top:3px;white-space:normal;overflow-wrap:anywhere;font:11.5px/1.35 var(--sans);color:var(--legend2)}
+td.probe{min-width:120px}
+details:not([open])>:not(summary){display:none}
+.cmd{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;color:var(--vfd)}
+.md{font:13px/1.55 var(--sans);color:var(--txt);max-width:76ch}
+.md h1,.md h2,.md h3{margin:14px 0 6px;font:700 15px/1.3 var(--sans);letter-spacing:.02em}
+.md h1{font-size:17px}.md h2{font-size:15px}.md h3{font-size:13.5px;color:var(--vfd2)}
+.md pre{margin:8px 0;padding:10px 12px;border-radius:var(--r);background:var(--well);box-shadow:inset 0 1px 0 rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.04);font:12px/1.5 var(--mono);color:var(--vfd);white-space:pre-wrap;overflow-wrap:anywhere}
+.md code{font:12px var(--mono);color:var(--vfd2)}
+.md ul{margin:4px 0 8px 18px}.md li{margin:2px 0}
+.md table{display:block;overflow:auto;margin:8px 0;font:12px var(--mono);border-collapse:collapse}
+.md th,.md td{padding:5px 9px;border:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top}
+.md th{background:var(--well2);color:var(--legend)}
+.md p{margin:6px 0}
+
 /* ---- footer function-key legend ---- */
 .fbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:9px 22px;font:12px var(--mono);color:var(--legend2)}
 .fbar kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;background:var(--bezel2);box-shadow:inset 0 0 0 1px var(--groove),0 1px 0 #0b0d0f;color:var(--legend);font:600 11px var(--mono);text-align:center;margin-right:3px}
@@ -172,8 +189,10 @@ details>.pad{padding:0 12px 12px}
   .brand{padding-right:12px}
   .meta{flex-wrap:wrap;white-space:normal}
   .body{grid-template-columns:1fr}
-  .fkeys{flex-direction:row;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--groove);box-shadow:0 1px 0 var(--groove2);position:sticky;top:0;z-index:20;background:var(--bezel);scrollbar-width:thin}
-  .fkey{width:auto;padding:7px 11px;font-size:12.5px}
+  .fkeys{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;padding:8px 12px;border-right:0;border-bottom:1px solid var(--groove);box-shadow:0 1px 0 var(--groove2);z-index:20}
+  .fkey{grid-template-columns:auto auto;flex:0 0 auto;width:auto;min-height:34px;padding:3px 10px 3px 6px;font-size:12.5px;gap:7px}
+  .fkey .num{width:18px;height:18px}
+  .fkey .lbl{white-space:nowrap;overflow:visible;text-overflow:clip}
   .fkeys .group,.fkeys .side{display:none}
   .display{padding:14px 12px 22px}
   .fbar{padding:8px 14px}
@@ -229,15 +248,13 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   <div class="body">
     <nav class="fkeys" id="nav" aria-label="views">
       <div class="group" data-i18n="grpObserve">Observar</div>
-      <button class="key fkey on" data-action="nav" data-target="panel"><span class="num">1</span><span class="led" data-led="panel"></span><span class="lbl" data-i18n="navPanel">Panel</span></button>
-      <button class="key fkey" data-action="nav" data-target="router"><span class="num">2</span><span class="led" data-led="router"></span><span class="lbl" data-i18n="navRouter">Router & modelos</span></button>
-      <button class="key fkey" data-action="nav" data-target="services"><span class="num">3</span><span class="led" data-led="services"></span><span class="lbl" data-i18n="navServices">Servicios & lanes</span></button>
-      <button class="key fkey" data-action="nav" data-target="journal"><span class="num">4</span><span class="led" data-led="journal"></span><span class="lbl" data-i18n="navJournal">Journal</span></button>
-      <div class="group" data-i18n="grpAct">Actuar</div>
-      <button class="key fkey" data-action="nav" data-target="guards"><span class="num">5</span><span class="led" data-led="guards"></span><span class="lbl" data-i18n="navGuards">Guardas & control</span></button>
+      <button class="key fkey on" data-action="nav" data-target="panel"><span class="num">1</span><span class="lbl" data-i18n="navPanel">Panel</span><span class="led" data-led="panel"></span></button>
+      <button class="key fkey" data-action="nav" data-target="router"><span class="num">2</span><span class="lbl" data-i18n="navRouter">Router & modelos</span><span class="led" data-led="router"></span></button>
+      <button class="key fkey" data-action="nav" data-target="services"><span class="num">3</span><span class="lbl" data-i18n="navServices">Servicios & lanes</span><span class="led" data-led="services"></span></button>
+      <button class="key fkey" data-action="nav" data-target="journal"><span class="num">4</span><span class="lbl" data-i18n="navJournal">Journal</span><span class="led" data-led="journal"></span></button>
       <div class="group" data-i18n="grpReference">Consultar</div>
-      <button class="key fkey" data-action="nav" data-target="host"><span class="num">6</span><span class="led" data-led="host"></span><span class="lbl" data-i18n="navHost">Host & build</span></button>
-      <button class="key fkey" data-action="nav" data-target="docs"><span class="num">7</span><span class="led" data-led="docs"></span><span class="lbl" data-i18n="navDocs">Runbooks</span></button>
+      <button class="key fkey" data-action="nav" data-target="host"><span class="num">5</span><span class="lbl" data-i18n="navHost">Host & build</span><span class="led" data-led="host"></span></button>
+      <button class="key fkey" data-action="nav" data-target="docs"><span class="num">6</span><span class="lbl" data-i18n="navDocs">Runbooks & recetas</span><span class="led" data-led="docs"></span></button>
       <div class="side"><span data-i18n="footLive">Métricas live desde</span> <code>/api/status</code><br><span data-i18n="footLocal">solo 127.0.0.1 · sin CDN</span></div>
     </nav>
 
@@ -264,14 +281,25 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       <section class="view" id="sec-router" hidden aria-labelledby="h-router">
         <div><h1 id="h-router" data-i18n="navRouter">Router & modelos</h1><p class="lead" data-i18n="leadRouter">Un solo llama-server, un alias por modelo: los clientes cambian de modelo sin reiniciar nada.</p></div>
         <div class="well"><header><span data-i18n="routerInfo">Router</span><small class="mono" id="routerUrl"></small></header><div class="kv" id="routerKv"></div></div>
+        <div class="well"><header><span data-i18n="restartTitle">Reinicio del router</span><span class="st" id="guardsPill"><span class="led"></span><span>-</span></span></header><div class="plate">
+          <div class="guards" id="guardsList"></div>
+          <div class="row"><button class="key danger" data-action="restart-router"><span class="led"></span><span data-i18n="restartRouter">Reiniciar router (fail-closed)</span></button><button class="key" data-action="smoke" data-i18n="smoke">Ejecutar smoke</button></div>
+          <div class="note" data-i18n="guardsNote">El reinicio se rechaza (HTTP 409) si hay lock de mantenimiento, lease del selector o un slot procesando. Dos chequeos idle consecutivos antes de actuar. Nunca reinicies con tráfico activo.</div>
+          <pre class="out" id="ctrlOut" hidden></pre>
+        </div></div>
         <div class="well"><header><span data-i18n="modelsTitle">Modelos (live)</span><small data-i18n="modelsHint">métricas del router: /slots y /metrics por modelo · pulsa una fila para ver el detalle</small></header><div class="tw"><table id="modelsTable2"><thead><tr><th data-i18n="cModel">Modelo</th><th data-i18n="cStatus">Estado</th><th>ctx</th><th data-i18n="cDecode">Decode</th><th data-i18n="cPrefill">Prefill</th><th>spec</th><th data-i18n="cReq">Slots</th><th data-i18n="cTotal">Tokens gen.</th><th></th></tr></thead><tbody></tbody></table></div></div>
         <div class="well"><header><span data-i18n="presetsTitle">Presets (router/miniv-router-models.ini)</span><small data-i18n="presetsHint">sin rutas absolutas</small></header><div class="tw"><table id="presetsTable"><thead><tr><th>preset</th><th>alias</th><th>model</th><th>ctx</th><th>K / V</th><th>spec</th><th>reasoning</th><th>gpu layers</th></tr></thead><tbody></tbody></table></div></div>
         <div class="well"><details><summary data-i18n="propsTitle">Router props</summary><div class="pad"><pre class="out" id="propsOut"></pre></div></details></div>
       </section>
 
       <section class="view" id="sec-services" hidden aria-labelledby="h-services">
-        <div><h1 id="h-services" data-i18n="navServices">Servicios & lanes</h1><p class="lead" data-i18n="leadServices">Unidades systemd --user del stack. Las acciones de lanes solo aparecen con control ON.</p></div>
-        <div class="well"><header><span data-i18n="servicesTitle">Unidades systemd --user</span><small id="svcSummary"></small></header><div class="tw"><table id="servicesTable"><thead><tr><th>unidad</th><th data-i18n="cStatus">Estado</th><th data-i18n="cRestarts">Reinicios</th><th data-i18n="cSince">Desde</th><th>probe</th><th></th></tr></thead><tbody></tbody></table></div></div>
+        <div><h1 id="h-services" data-i18n="navServices">Servicios & lanes</h1><p class="lead" data-i18n="leadServices">Unidades systemd --user del stack: estado real y acciones (iniciar / parar / reiniciar) cuando el control está ON.</p></div>
+        <div class="well" id="ctrlOff"><header><span data-i18n="controlOffTitle">Modo solo lectura</span><span class="st"><span class="led"></span><span data-i18n="ctrlOff">control OFF</span></span></header><div class="plate"><div class="note" data-i18n="controlOffText">Control desactivado: el panel no puede tocar ningún servicio ni reiniciar el router. Así se instala por defecto.</div><details><summary data-i18n="howTo">Cómo habilitarlo</summary><div class="pad"><div class="note" id="ctrlHow"></div></div></details></div></div>
+        <div class="well" id="ctrlOn" hidden><header><span data-i18n="ctrlTitle">Acciones</span><span class="st" id="ctrlPill"><span class="led"></span><span>-</span></span></header><div class="plate">
+          <div class="row"><input class="inp" id="token" type="password" data-i18n-placeholder="tokenPh" placeholder="Token admin (X-Miniv-Token)" autocomplete="off" style="min-width:240px;flex:1"><button class="key xs" data-action="token-save" data-i18n="tokenSave">Guardar</button><button class="key xs" data-action="token-clear" data-i18n="tokenClear">Borrar</button></div>
+          <div class="note" id="ctrlNote"></div><pre class="out" id="svcOut" hidden></pre>
+        </div></div>
+        <div class="well"><header><span data-i18n="servicesTitle">Unidades systemd --user</span><small id="svcSummary"></small></header><div class="tw"><table id="servicesTable"><thead><tr><th>unidad</th><th data-i18n="cStatus">Estado</th><th data-i18n="cKind">Tipo</th><th data-i18n="cRestarts">Reinicios</th><th data-i18n="cSince">Desde</th><th>probe</th><th data-i18n="cActions">Acciones</th></tr></thead><tbody></tbody></table></div></div>
         <div class="meters" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
           <div class="well"><header><span data-i18n="timersTitle">Timers</span></header><pre class="out" id="timersOut"></pre></div>
           <div class="well"><header><span data-i18n="failedTitle">Unidades en failed</span><small data-i18n="failedHint">stack · ajenas al stack (host)</small></header><pre class="out" id="failedOut"></pre></div>
@@ -281,17 +309,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       <section class="view" id="sec-journal" hidden aria-labelledby="h-journal">
         <div><h1 id="h-journal" data-i18n="navJournal">Journal</h1><p class="lead" data-i18n="journalHint">Solo unidades miniv-*, wiki-llm y local-librarian-mcp · máx 300 líneas · acotado por la API.</p></div>
         <div class="well"><header><span data-i18n="journalTitle">Journal acotado</span><div class="keys"><select class="sel" id="journalUnit"></select><select class="sel" id="journalN"><option>50</option><option selected>100</option><option>200</option><option>300</option></select><button class="key solid xs" data-action="journal" data-i18n="journalLoad">Cargar</button><button class="key xs" data-action="copy" data-i18n="copy">Copiar</button></div></header><pre class="out" id="journalOut"></pre></div>
-      </section>
-
-      <section class="view" id="sec-guards" hidden aria-labelledby="h-guards">
-        <div><h1 id="h-guards" data-i18n="navGuards">Guardas & control</h1><p class="lead" data-i18n="guardsNote">El restart desde el panel se rechaza (HTTP 409) si hay lock de mantenimiento, lease del selector o un slot procesando. Dos chequeos idle consecutivos antes de actuar. Nunca reinicies con tráfico activo.</p></div>
-        <div class="well"><header><span data-i18n="guardsTitle">Guardas de reinicio del router</span><span class="st" id="guardsPill"><span class="led"></span><span>-</span></span></header><div class="guards" id="guardsList"></div></div>
-        <div class="well" id="ctrlOff"><header><span data-i18n="controlOffTitle">Modo solo lectura</span><span class="st"><span class="led"></span><span data-i18n="ctrlOff">control OFF</span></span></header><div class="plate"><div class="note" data-i18n="controlOffText">Control desactivado: el panel no puede reiniciar nada ni ejecutar smoke. Así se instala por defecto.</div><details><summary data-i18n="howTo">Cómo habilitarlo</summary><div class="pad"><div class="note" id="ctrlHow"></div></div></details></div></div>
-        <div class="well" id="ctrlOn" hidden><header><span data-i18n="ctrlTitle">Acciones locales</span><span class="st" id="ctrlPill"><span class="led"></span><span>-</span></span></header><div class="plate">
-          <div class="row"><input class="inp" id="token" type="password" data-i18n-placeholder="tokenPh" placeholder="Token admin (X-Miniv-Token)" autocomplete="off" style="min-width:240px;flex:1"><button class="key xs" data-action="token-save" data-i18n="tokenSave">Guardar</button><button class="key xs" data-action="token-clear" data-i18n="tokenClear">Borrar</button></div>
-          <div class="row"><button class="key danger" data-action="restart-router"><span class="led"></span><span data-i18n="restartRouter">Reiniciar router (fail-closed)</span></button><button class="key" data-action="smoke" data-i18n="smoke">Ejecutar smoke</button></div>
-          <div class="note" id="ctrlNote"></div><pre class="out" id="ctrlOut" hidden></pre>
-        </div></div>
       </section>
 
       <section class="view" id="sec-host" hidden aria-labelledby="h-host">
@@ -306,13 +323,15 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       </section>
 
       <section class="view" id="sec-docs" hidden aria-labelledby="h-docs">
-        <div><h1 id="h-docs" data-i18n="navDocs">Runbooks</h1><p class="lead" data-i18n="docsHint">docs/*.md del prefix, servidos por la API local.</p></div>
-        <div class="well"><header><span data-i18n="docsTitle">Runbooks y documentos</span></header><div class="docs" id="docsList"></div></div>
+        <div><h1 id="h-docs" data-i18n="navDocs">Runbooks & recetas</h1><p class="lead" data-i18n="docsHint">Recetas para correr los modelos (binario compilado + flags) y runbooks de operación, servidos por la API local.</p></div>
+        <div class="well"><header><span data-i18n="recipeTitle">Receta activa</span><small data-i18n="recipeHint">leída de systemd: la orden que corre miniv-router.service ahora</small></header><div class="plate"><pre class="out cmd" id="recipeCmd">-</pre><div class="row"><span class="dim mono" id="recipeMeta"></span><span class="spacer"></span><button class="key xs" data-action="doc" data-group="runbook" data-target="run-llama-server.md" data-i18n="howRun">Cómo correr llama-server</button><button class="key xs" data-action="copy-recipe" data-i18n="copy">Copiar</button></div></div></div>
+        <div class="well"><header><span data-i18n="recipesListTitle">Recetas (correr los modelos)</span><small data-i18n="recipesHint">recipes/*.md · preset + flags medidos</small></header><div class="docs" id="recipesList"></div></div>
+        <div class="well"><header><span data-i18n="docsTitle">Runbooks y documentos</span><small>docs/*.md</small></header><div class="docs" id="docsList"></div></div>
       </section>
     </main>
   </div>
 
-  <div class="fbar groove" style="border-bottom:0;border-top:1px solid var(--groove);box-shadow:0 -1px 0 var(--groove2)"><span><kbd>1</kbd>–<kbd>7</kbd> <span data-i18n="fbarViews">vistas</span></span><span><kbd>R</kbd> <span data-i18n="refresh">Actualizar</span></span><span><kbd>Esc</kbd> <span data-i18n="fbarEsc">cerrar</span></span><span class="spacer"></span><span data-i18n="footVersion">MiniV Stack Home v7 · Health API local · sin CDN</span></div>
+  <div class="fbar groove" style="border-bottom:0;border-top:1px solid var(--groove);box-shadow:0 -1px 0 var(--groove2)"><span><kbd>1</kbd>–<kbd>6</kbd> <span data-i18n="fbarViews">vistas</span></span><span><kbd>R</kbd> <span data-i18n="refresh">Actualizar</span></span><span><kbd>Esc</kbd> <span data-i18n="fbarEsc">cerrar</span></span><span class="spacer"></span><span data-i18n="footVersion">MiniV Stack Home v7 · Health API local · sin CDN</span></div>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box"><header><h2 id="modalTitle"></h2><button class="key xs" data-action="modal-close" aria-label="Cerrar">Esc</button></header><div class="body" id="modalBody"></div><footer><button class="key" data-action="modal-close" data-i18n="close">Cerrar</button><button class="key danger" id="modalConfirm" data-action="confirm" data-i18n="confirm">Confirmar</button></footer></div></div>
 <div class="toast" id="toast"></div>
@@ -320,11 +339,11 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 'use strict';
 (function(){
   var T={
-    es:{brandSub:'Command Center · solo local',grpObserve:'Observar',grpAct:'Actuar',grpReference:'Consultar',navPanel:'Panel',navRouter:'Router & modelos',navServices:'Servicios & lanes',navJournal:'Journal',navGuards:'Guardas & control',navHost:'Host & build',navDocs:'Runbooks',footLive:'Métricas live desde',footLocal:'solo 127.0.0.1 · sin CDN',footVersion:'MiniV Stack Home v7 · Health API local · sin CDN',fbarViews:'vistas',fbarEsc:'cerrar',
-      title:'Command Center',leadPanel:'Estado real del stack: LEDs, alertas y contadores en tres segundos. Idle es lo normal: los tok/s solo se mueven con tráfico.',leadRouter:'Un solo llama-server, un alias por modelo: los clientes cambian de modelo sin reiniciar nada.',leadServices:'Unidades systemd --user del stack. Las acciones de lanes solo aparecen con control ON.',leadHost:'La máquina donde corre el stack y el build instalado por el installer.',
+    es:{brandSub:'Command Center · solo local',grpObserve:'Observar',grpReference:'Consultar',navPanel:'Panel',navRouter:'Router & modelos',navServices:'Servicios & lanes',navJournal:'Journal',navHost:'Host & build',navDocs:'Runbooks & recetas',footLive:'Métricas live desde',footLocal:'solo 127.0.0.1 · sin CDN',footVersion:'MiniV Stack Home v7.1 · Health API local · sin CDN',fbarViews:'vistas',fbarEsc:'cerrar',
+      title:'Command Center',leadPanel:'Estado real del stack: LEDs, alertas y contadores en tres segundos. Idle es lo normal: los tok/s solo se mueven con tráfico.',leadRouter:'Un solo llama-server, un alias por modelo: los clientes cambian de modelo sin reiniciar nada.',leadServices:'Unidades systemd --user del stack: estado real y acciones (iniciar / parar / reiniciar) cuando el control está ON.',leadHost:'La máquina donde corre el stack y el build instalado por el installer.',
       subPoll:'Actualiza cada',subLast:'última',nextInFmt:'próxima en {s} s',paused:'pausa',pollPause:'Pausa',refresh:'Actualizar',
       kRouter:'Router',kModels:'Modelos cargados',kDecode:'Decode',kPrefill:'Prefill',kRam:'RAM libre',kGpu:'VRAM',kDisk:'Disco (prefix)',kServices:'Servicios',
-      alertsTitle:'Alertas',noAlerts:'Sin alertas · stack OK',alertsCountFmt:'{n} activas',unitFailedFmt:'{u} en failed',hostUnitFailedFmt:'{u} en failed (host, ajeno al stack)',restartBlocked:'Restart del router bloqueado por guardas',routerDown:'Router DOWN',viewServices:'Ver servicios',viewGuards:'Ver guardas',viewPanel:'Ver panel',
+      alertsTitle:'Alertas',noAlerts:'Sin alertas · stack OK',alertsCountFmt:'{n} activas',unitFailedFmt:'{u} en failed',hostUnitFailedFmt:'{u} en failed (host, ajeno al stack)',restartBlocked:'Restart del router bloqueado por guardas',routerDown:'Router DOWN',viewServices:'Ver servicios',viewPanel:'Ver panel',
       sparkTitle:'Traza · decode / prefill',sparkHint:'últimas 60 muestras · idle = sin solicitudes (los tok/s solo se mueven con tráfico)',sparkNoteFmt:'ventana: {n} muestras × {p} s',sparkEmpty:'sin tráfico · esperando muestras (≥2)',
       modelsTitle:'Modelos (live)',modelsHint:'métricas del router: /slots y /metrics por modelo · pulsa una fila para ver el detalle',cModel:'Modelo',cStatus:'Estado',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',detail:'detalle',hideDetail:'ocultar',
       routerInfo:'Router',presetsTitle:'Presets (router/miniv-router-models.ini)',presetsHint:'sin rutas absolutas',propsTitle:'Router props',
@@ -333,21 +352,21 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       controlOffTitle:'Modo solo lectura',controlOffText:'Control desactivado: el panel no puede reiniciar nada ni ejecutar smoke. Así se instala por defecto.',howTo:'Cómo habilitarlo',ctrlTitle:'Acciones locales',tokenPh:'Token admin (X-Miniv-Token)',tokenSave:'Guardar',tokenClear:'Borrar',restartRouter:'Reiniciar router (fail-closed)',smoke:'Ejecutar smoke',
       journalTitle:'Journal acotado',journalHint:'Solo unidades miniv-*, wiki-llm y local-librarian-mcp · máx 300 líneas · acotado por la API.',journalLoad:'Cargar',journalEmpty:'Selecciona una unidad y pulsa Cargar.',copy:'Copiar',copied:'Copiado al portapapeles',copyFail:'No se pudo copiar',
       hostTitle:'Host',hostSummaryFmt:'{os} · {c} CPUs · up {u}',buildTitle:'Build instalado',buildHint:'state/build-info.json escrito por el installer',buildRaw:'build-info.json',
-      docsTitle:'Runbooks y documentos',docsHint:'docs/*.md del prefix, servidos por la API local.',close:'Cerrar',confirm:'Confirmar',
+      docsTitle:'Runbooks y documentos',docsHint:'Recetas para correr los modelos (binario compilado + flags) y runbooks de operación, servidos por la API local.',recipeTitle:'Receta activa',recipeHint:'leída de systemd: la orden que corre miniv-router.service ahora',recipesListTitle:'Recetas (correr los modelos)',recipesHint:'recipes/*.md · preset + flags medidos',howRun:'Cómo correr llama-server',recipeNone:'- (la API no pudo leer el unit del router)',recipeCwd:'cwd',cKind:'Tipo',cActions:'Acciones',kindRouter:'router',kindApi:'API (este panel)',kindLane:'lane',kindTimer:'timer',kindService:'servicio',kindOptional:'opcional',kindInstance:'instancia',actStart:'Iniciar',actStop:'Parar',actRestart:'Reiniciar',actReset:'Limpiar failed',actRouterRestart:'Reiniciar (guardado)',noActions:'-',selfNote:'La API no se reinicia a sí misma desde una petición',svcConfirmStart:'{u}: iniciar ahora?',svcConfirmStop:'{u}: parar ahora? Un timer parado deja de dispararse hasta que lo inicies.',svcConfirmRestart:'{u}: reiniciar ahora?',svcConfirmReset:'{u}: limpiar el estado failed?',restartTitle:'Reinicio del router',close:'Cerrar',confirm:'Confirmar',
       apiDown:'API DOWN',apiOk:'API OK',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'sin token',stackOk:'stack OK',stackDegraded:'stack degradado',stackDown:'stack DOWN',
       idle:'IDLE',samples:'muestras',sampleOne:'muestra',loadedFmt:'{n} de {t} presets',modelsNoPresets:'{n} cargados · sin presets',ramFmt:'de {t} GB',diskFmt:'{f}/{t} GB libres',gpuBusy:'busy {p}% · {u}/{t} MB',gpuIdle:'idle {p}% · {u}/{t} MB',gpuNone:'sin GPU detectada',loadFmt:'{l} · {c} CPUs · up {u}',routerRemote:'systemd {a} en este host · health ok',routerUnitDown:'systemd {a} · health DOWN',
       busySlotFmt:'{n} slot(s) procesando',svcFmt:'activas: {a} · failed: {f}',hostFailedFmt:'otros fallos del host: {n}',restartConfirm:'Reiniciar miniv-router.service ahora?\n\nSe aplican las guardas (lock, lease, slots idle ×2). No lo hagas con tráfico activo.',smokeConfirm:'Ejecutar bin/miniv-router-smoke? Hace una inferencia real contra el router (carga si hace falta).',busy:'Ejecutando…',done:'Listo',failed:'Falló',
       ctrlHow:'Control desactivado. Para habilitarlo crea el drop-in:',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nluego: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
       ctrlOnNote:'Control ON: las acciones usan el token guardado (localStorage, solo este navegador). Guardas activas.',ctrlTokenHow:'Control ON pero falta el token. Pégalo arriba (cat <prefix>/state/admin.token).',
       lock:'Lock de mantenimiento',lockSub:'~/.cache/miniv-router-maintenance.lock',lease:'Lease del selector',leaseSub:'/run/user/<uid>/pi-dev-selector-lease',busySlot:'Slot procesando',busySlotSub:'/slots de los modelos cargados',safe:'Restart seguro',notSafe:'Restart bloqueado',
-      present:'PRESENTE',absent:'ausente',clear:'libre',open:'OCUPADO',unknown:'desconocido',empty:'(vacío)',docsEmpty:'Sin documentos instalados (prefix/docs/*.md).',docsLoadErr:'No se pudo cargar el documento',
+      present:'PRESENTE',absent:'ausente',clear:'libre',open:'OCUPADO',unknown:'desconocido',empty:'(vacío)',docsEmpty:'Sin documentos instalados (prefix/docs/*.md).',recipesEmpty:'Sin recetas instaladas (prefix/recipes/*.md).',docsLoadErr:'No se pudo cargar el documento',
       confirmTitle:'Confirmar acción',tokSaved:'Token guardado',tokCleared:'Token borrado',laneStart:'start',laneStop:'stop',laneRestart:'restart',actionOk:'Acción ejecutada',actionFail:'La acción falló',refused:'Rechazado (fail-closed)',needCtrl:'Habilita el control y guarda el token primero',
       presetsEmpty:'(el router no expone presets: ¿está cargado miniv-router-models.ini?)',loading:'Cargando…',view:'ver',load:'cargar'},
-    en:{brandSub:'Command Center · local-only',grpObserve:'Observe',grpAct:'Act',grpReference:'Reference',navPanel:'Panel',navRouter:'Router & models',navServices:'Services & lanes',navJournal:'Journal',navGuards:'Guards & control',navHost:'Host & build',navDocs:'Runbooks',footLive:'Live metrics from',footLocal:'127.0.0.1 only · no CDN',footVersion:'MiniV Stack Home v7 · local Health API · no CDN',fbarViews:'views',fbarEsc:'close',
-      title:'Command Center',leadPanel:'Real state of the stack: LEDs, alerts and counters in three seconds. Idle is normal: tok/s only move with traffic.',leadRouter:'One llama-server, one alias per model: clients switch models without restarting anything.',leadServices:'systemd --user units of the stack. Lane actions appear only with control ON.',leadHost:'The machine running the stack and the build written by the installer.',
+    en:{brandSub:'Command Center · local-only',grpObserve:'Observe',grpReference:'Reference',navPanel:'Panel',navRouter:'Router & models',navServices:'Services & lanes',navJournal:'Journal',navHost:'Host & build',navDocs:'Runbooks & recipes',footLive:'Live metrics from',footLocal:'127.0.0.1 only · no CDN',footVersion:'MiniV Stack Home v7.1 · local Health API · no CDN',fbarViews:'views',fbarEsc:'close',
+      title:'Command Center',leadPanel:'Real state of the stack: LEDs, alerts and counters in three seconds. Idle is normal: tok/s only move with traffic.',leadRouter:'One llama-server, one alias per model: clients switch models without restarting anything.',leadServices:'systemd --user units of the stack: real state and actions (start / stop / restart) when control is ON.',leadHost:'The machine running the stack and the build written by the installer.',
       subPoll:'Refreshes every',subLast:'last',nextInFmt:'next in {s} s',paused:'paused',pollPause:'Pause',refresh:'Refresh',
       kRouter:'Router',kModels:'Models loaded',kDecode:'Decode',kPrefill:'Prefill',kRam:'RAM free',kGpu:'VRAM',kDisk:'Disk (prefix)',kServices:'Services',
-      alertsTitle:'Alerts',noAlerts:'No alerts · stack OK',alertsCountFmt:'{n} active',unitFailedFmt:'{u} failed',hostUnitFailedFmt:'{u} failed (host, not this stack)',restartBlocked:'Router restart blocked by guards',routerDown:'Router DOWN',viewServices:'View services',viewGuards:'View guards',viewPanel:'View panel',
+      alertsTitle:'Alerts',noAlerts:'No alerts · stack OK',alertsCountFmt:'{n} active',unitFailedFmt:'{u} failed',hostUnitFailedFmt:'{u} failed (host, not this stack)',restartBlocked:'Router restart blocked by guards',routerDown:'Router DOWN',viewServices:'View services',viewPanel:'View panel',
       sparkTitle:'Trace · decode / prefill',sparkHint:'last 60 samples · idle = no requests (tok/s only move with traffic)',sparkNoteFmt:'window: {n} samples × {p} s',sparkEmpty:'no traffic · waiting for samples (≥2)',
       modelsTitle:'Models (live)',modelsHint:'router metrics: /slots and /metrics per model · press a row for details',cModel:'Model',cStatus:'Status',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',detail:'detail',hideDetail:'hide',
       routerInfo:'Router',presetsTitle:'Presets (router/miniv-router-models.ini)',presetsHint:'no absolute paths',propsTitle:'Router props',
@@ -356,14 +375,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       controlOffTitle:'Read-only mode',controlOffText:'Control is disabled: the panel cannot restart anything or run smoke. This is how it installs by default.',howTo:'How to enable it',ctrlTitle:'Local actions',tokenPh:'Admin token (X-Miniv-Token)',tokenSave:'Save',tokenClear:'Clear',restartRouter:'Restart router (fail-closed)',smoke:'Run smoke',
       journalTitle:'Bounded journal',journalHint:'Only miniv-*, wiki-llm and local-librarian-mcp units · max 300 lines · bounded by the API.',journalLoad:'Load',journalEmpty:'Select a unit and press Load.',copy:'Copy',copied:'Copied to clipboard',copyFail:'Could not copy',
       hostTitle:'Host',hostSummaryFmt:'{os} · {c} CPUs · up {u}',buildTitle:'Installed build',buildHint:'state/build-info.json written by the installer',buildRaw:'build-info.json',
-      docsTitle:'Runbooks & documents',docsHint:'docs/*.md from the prefix, served by the local API.',close:'Close',confirm:'Confirm',
+      docsTitle:'Runbooks & documents',docsHint:'Recipes to run the models (compiled binary + flags) and operations runbooks, served by the local API.',recipeTitle:'Active recipe',recipeHint:'read from systemd: the command miniv-router.service runs right now',recipesListTitle:'Recipes (run the models)',recipesHint:'recipes/*.md · preset + measured flags',howRun:'How to run llama-server',recipeNone:'- (the API could not read the router unit)',recipeCwd:'cwd',cKind:'Kind',cActions:'Actions',kindRouter:'router',kindApi:'API (this panel)',kindLane:'lane',kindTimer:'timer',kindService:'service',kindOptional:'optional',kindInstance:'instance',actStart:'Start',actStop:'Stop',actRestart:'Restart',actReset:'Clear failed',actRouterRestart:'Restart (guarded)',noActions:'-',selfNote:'The API never restarts itself from a request',svcConfirmStart:'{u}: start now?',svcConfirmStop:'{u}: stop now? A stopped timer will not fire again until you start it.',svcConfirmRestart:'{u}: restart now?',svcConfirmReset:'{u}: clear the failed state?',restartTitle:'Router restart',close:'Close',confirm:'Confirm',
       apiDown:'API DOWN',apiOk:'API OK',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'no token',stackOk:'stack OK',stackDegraded:'stack degraded',stackDown:'stack DOWN',
       idle:'IDLE',samples:'samples',sampleOne:'sample',loadedFmt:'{n} of {t} presets',modelsNoPresets:'{n} loaded · no presets',ramFmt:'of {t} GB',diskFmt:'{f}/{t} GB free',gpuBusy:'busy {p}% · {u}/{t} MB',gpuIdle:'idle {p}% · {u}/{t} MB',gpuNone:'no GPU detected',loadFmt:'{l} · {c} CPUs · up {u}',routerRemote:'systemd {a} on this host · health ok',routerUnitDown:'systemd {a} · health DOWN',
       busySlotFmt:'{n} slot(s) processing',svcFmt:'active: {a} · failed: {f}',hostFailedFmt:'other host failures: {n}',restartConfirm:'Restart miniv-router.service now?\n\nGuards apply (lock, lease, idle slots ×2). Do not do this with live traffic.',smokeConfirm:'Run bin/miniv-router-smoke? It performs a real inference against the router (loads if needed).',busy:'Running…',done:'Done',failed:'Failed',
       ctrlHow:'Control is disabled. To enable it create the drop-in:',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nthen: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
       ctrlOnNote:'Control ON: actions use the saved token (localStorage, this browser only). Guards are active.',ctrlTokenHow:'Control ON but the token is missing. Paste it above (cat <prefix>/state/admin.token).',
       lock:'Maintenance lock',lockSub:'~/.cache/miniv-router-maintenance.lock',lease:'Selector lease',leaseSub:'/run/user/<uid>/pi-dev-selector-lease',busySlot:'Processing slot',busySlotSub:'/slots of loaded models',safe:'Restart safe',notSafe:'Restart blocked',
-      present:'PRESENT',absent:'absent',clear:'clear',open:'BUSY',unknown:'unknown',empty:'(empty)',docsEmpty:'No documents installed (prefix/docs/*.md).',docsLoadErr:'Could not load the document',
+      present:'PRESENT',absent:'absent',clear:'clear',open:'BUSY',unknown:'unknown',empty:'(empty)',docsEmpty:'No documents installed (prefix/docs/*.md).',recipesEmpty:'No recipes installed (prefix/recipes/*.md).',docsLoadErr:'Could not load the document',
       confirmTitle:'Confirm action',tokSaved:'Token saved',tokCleared:'Token cleared',laneStart:'start',laneStop:'stop',laneRestart:'restart',actionOk:'Action executed',actionFail:'Action failed',refused:'Refused (fail-closed)',needCtrl:'Enable control and save the token first',
       presetsEmpty:'(router exposes no presets: is miniv-router-models.ini loaded?)',loading:'Loading…',view:'view',load:'load'}
   };
@@ -379,8 +398,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   var toastTimer=null;
   function toast(msg,cls){var el=$('toast');el.textContent=msg;el.className='toast on '+(cls||'');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.className='toast '+(cls||'');},4200);}
   var pendingConfirm=null;
-  function confirmBox(title,msg,onYes){pendingConfirm=onYes;$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=msg;b.appendChild(p);$('modalConfirm').hidden=false;$('modal').classList.add('on');$('modalConfirm').focus();}
-  function showDoc(title,text){$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=text;b.appendChild(p);$('modalConfirm').hidden=true;$('modal').classList.add('on');}
+  function confirmBox(title,msg,onYes){$('modalConfirm').hidden=false;pendingConfirm=onYes;$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=msg;b.appendChild(p);$('modalConfirm').hidden=false;$('modal').classList.add('on');$('modalConfirm').focus();}
   function closeModal(){$('modal').classList.remove('on');pendingConfirm=null;}
 
   /* ---- seven-segment LED counters ---- */
@@ -436,7 +454,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     var stackOk=d.status==='ok'&&stackFail.length===0&&r.ok;setLed($('ledStack'),stackOk?'ok':(d.status==='down'?'bad':'warn'));$('ledStackText').textContent=stackOk?t('stackOk'):(d.status==='down'?t('stackDown'):t('stackDegraded'));
     setLed(document.querySelector('[data-led="panel"]'),stackOk?'ok':(d.status==='down'?'bad':'warn'));
     setLed(document.querySelector('[data-led="services"]'),stackFail.length?'bad':(hostFail?'warn':(act===svc.length&&svc.length?'ok':'')));
-    setLed(document.querySelector('[data-led="guards"]'),g.router_restart_safe?'':'warn');
     setLed(document.querySelector('[data-led="router"]'),r.ok?'':'bad');
     // ---- alerts ----
     var alerts=[];
@@ -444,7 +461,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     if(!r.ok)alerts.push({cls:'bad',text:t('routerDown'),view:'router',key:t('navRouter')});
     stackFail.forEach(function(u){alerts.push({cls:'bad',text:fmt(t('unitFailedFmt'),{u:u}),view:'services',key:t('viewServices')});});
     otherRows.forEach(function(u){alerts.push({cls:'warn',text:fmt(t('hostUnitFailedFmt'),{u:u}),view:'services',key:t('viewServices')});});
-    if(!g.router_restart_safe)alerts.push({cls:'warn',text:t('restartBlocked'),view:'guards',key:t('viewGuards')});
+    if(!g.router_restart_safe)alerts.push({cls:'warn',text:t('restartBlocked'),view:'router',key:t('navRouter')});
     var al=$('alertsList');if(!alerts.length){al.innerHTML='<div class="quiet"><span class="led ok"></span>'+esc(t('noAlerts'))+'</div>';$('alertsCount').textContent='';}else{al.innerHTML=alerts.map(function(a){return '<div class="alert"><span class="led '+(a.cls==='bad'?'bad':'warn')+'"></span><span class="t '+(a.cls==='bad'?'bad':'warn')+'">'+a.text+'</span><button class="key xs" data-action="nav" data-target="'+a.view+'">'+esc(a.key)+'<span class="k">→</span></button></div>';}).join('');$('alertsCount').textContent=fmt(t('alertsCountFmt'),{n:alerts.length});}
     // ---- readouts ----
     renderSeg($('kModels'),String(loaded.length));$('kModelsSub').textContent=(presets.length?fmt(t('loadedFmt'),{n:loaded.length,t:presets.length}):fmt(t('modelsNoPresets'),{n:loaded.length}))+(r.props&&r.props.model_alias?' · '+r.props.model_alias:'');
@@ -478,11 +495,22 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     kvInto($('routerKv'),[['URL',r.url],['/health',r.ok?JSON.stringify(r.health):r.error],['role',r.props&&r.props.role],['model_alias',r.props&&r.props.model_alias],['max_instances',r.props&&r.props.max_instances],['build_info',r.props&&r.props.build_info&&JSON.stringify(r.props.build_info)]]);$('routerUrl').textContent=r.url||'';
     $('propsOut').textContent=r.props?JSON.stringify(r.props,null,2):t('empty');
     var pb=$('presetsTable').querySelector('tbody');pb.innerHTML=presets.map(function(p){return '<tr><td class="mono">'+esc(p.name)+'</td><td class="mono">'+esc(p.alias||'-')+'</td><td class="mono wrap" title="'+esc(p.model_file)+'">'+esc(p.model_file||'-')+'</td><td class="mono">'+esc(p.ctx||'-')+'</td><td class="mono">'+esc((p.cache_type_k||'-')+' / '+(p.cache_type_v||'-'))+'</td><td class="mono">'+esc(p.spec_type||'-')+'</td><td class="mono">'+esc(p.reasoning_budget||'-')+'</td><td class="mono">'+esc(p.n_gpu_layers||'-')+'</td></tr>';}).join('')||'<tr><td colspan="8" class="dim">'+esc(t('presetsEmpty'))+'</td></tr>';
-    // ---- services ----
-    $('svcSummary').textContent=fmt(t('svcSummaryFmt'),{a:act,f:stackFail.length,h:hostFail});
-    var sb=$('servicesTable').querySelector('tbody');sb.innerHTML=svc.map(function(s){var lane=s.kind==='lane'&&s.unit.indexOf('miniv-lane@')===0? s.unit.slice('miniv-lane@'.length):null;var name=lane!==null?lane:s.unit;var pr=s.probe?'<span class="st"><span class="led '+(s.probe.ok?'ok':'bad')+'"></span>'+(s.probe.ok?'OK':'FAIL')+'</span> <span class="dim mono">'+esc(String(s.probe.details).slice(0,80))+'</span>':'<span class="dim">-</span>';
-      var ac='';if(can){if(lane!==null){ac='<button class="key xs" data-action="lane" data-cmd="start" data-target="'+esc(lane)+'">'+t('laneStart')+'</button> <button class="key xs" data-action="lane" data-cmd="stop" data-target="'+esc(lane)+'">'+t('laneStop')+'</button> <button class="key xs" data-action="lane" data-cmd="restart" data-target="'+esc(lane)+'">'+t('laneRestart')+'</button>';}else if(s.unit==='wiki-llm.service'||s.unit==='local-librarian-mcp.service'){ac='<button class="key xs" data-action="lane" data-cmd="restart" data-target="service:'+esc(s.unit)+'">'+t('laneRestart')+'</button>';}}
-      return '<tr><td class="mono">'+esc(name)+'</td><td><span class="st"><span class="led '+(s.active==='active'?'ok':(s.active==='failed'?'bad':''))+'"></span>'+esc(s.active)+'</span></td><td class="mono">'+esc(s.nrestarts==null?'-':s.nrestarts)+'</td><td class="dim">'+esc(ago(s.since))+'</td><td class="wrap">'+pr+'</td><td style="white-space:nowrap">'+ac+'</td></tr>';}).join('')||'<tr><td colspan="6" class="dim">'+esc(t('empty'))+'</td></tr>';
+    // ---- services (every stack unit systemd knows: fixed list + lanes + discovered timers/watchdogs) ----
+    var allow=d.control_units||[],known={};svc.forEach(function(x){known[x.unit]=1;});
+    var extra=(d.stack_units||[]).filter(function(u){return !known[u.unit];}).map(function(u){return {kind:'extra',unit:u.unit,active:u.active,nrestarts:null,since:'',probe:null,description:u.description};});
+    var rowsAll=svc.concat(extra);
+    $('svcSummary').textContent=fmt(t('svcSummaryFmt'),{a:rowsAll.filter(function(x){return x.active==='active';}).length,f:stackFail.length,h:hostFail});
+    function kindLabel(x){if(x.kind==='lane')return t('kindLane');if(x.unit==='miniv-router.service')return t('kindRouter');if(x.unit==='miniv-health-api.service')return t('kindApi');if(x.unit.indexOf('@')>0)return t('kindInstance');return x.unit.indexOf('.timer')>0?t('kindTimer'):(x.kind==='extra'?t('kindService'):t('kindOptional'));}
+    function actions(x){var u=x.unit,isLane=x.kind==='lane',name=isLane?u.slice('miniv-lane@'.length):u,target=isLane?('lane:'+name):('service:'+u);
+      if(u==='miniv-router.service')return '<div class="acts"><button class="key xs" data-action="restart-router"'+(can?'':' disabled')+'>'+esc(t('actRouterRestart'))+'</button></div>';
+      if(u==='miniv-health-api.service')return '<div class="acts"><span class="dim" title="'+esc(t('selfNote'))+'">'+esc(t('noActions'))+'</span></div>';
+      if(isLane||allow.indexOf(u)>=0){function b(cmd,lbl){return '<button class="key xs" data-action="svc" data-cmd="'+cmd+'" data-target="'+esc(target)+'" data-unit="'+esc(u)+'"'+(can?'':' disabled')+'>'+esc(lbl)+'</button>';}
+        var h=b('start',t('actStart'))+b('stop',t('actStop'))+b('restart',t('actRestart'));if(x.active==='failed')h+=b('reset-failed',t('actReset'));return '<div class="acts">'+h+'</div>';}
+      return '<div class="acts"><span class="dim">'+esc(t('noActions'))+'</span></div>';}
+    var sb=$('servicesTable').querySelector('tbody');sb.innerHTML=rowsAll.map(function(x){var lane=x.kind==='lane'&&x.unit.indexOf('miniv-lane@')===0?x.unit.slice('miniv-lane@'.length):null;var name=lane!==null?lane:x.unit;
+      var pr=x.probe?'<span class="st"><span class="led '+(x.probe.ok?'ok':'bad')+'"></span>'+(x.probe.ok?'OK':'FAIL')+'</span><small class="desc mono">'+esc(String(x.probe.details))+'</small>':'<span class="dim">-</span>';
+      var st='<span class="st"><span class="led '+(x.active==='active'?'ok':(x.active==='failed'?'bad':''))+'"></span>'+esc(x.active)+'</span>'+(x.description?'<small class="desc">'+esc(String(x.description))+'</small>':'');
+      return '<tr><td class="mono wrap">'+esc(name)+'</td><td class="wrap">'+st+'</td><td class="dim">'+esc(kindLabel(x))+'</td><td class="mono">'+esc(x.nrestarts==null?'-':x.nrestarts)+'</td><td class="dim">'+esc(ago(x.since))+'</td><td class="wrap probe">'+pr+'</td><td>'+actions(x)+'</td></tr>';}).join('')||'<tr><td colspan="7" class="dim">'+esc(t('empty'))+'</td></tr>';
     $('timersOut').textContent=(d.timers||[]).join('\n')||t('empty');$('failedOut').textContent=failRows.concat(otherRows.length?[fmt(t('hostFailedFmt'),{n:otherRows.length})].concat(otherRows.map(function(r){return '  '+r;})):[]).join('\n')||t('empty');
     // ---- guards ----
     var gp=$('guardsPill');gp.className='st';setLed(gp.querySelector('.led'),g.router_restart_safe?'ok':'bad');gp.querySelector('span:last-child').textContent=g.router_restart_safe?t('safe'):t('notSafe');
@@ -491,19 +519,41 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     $('hostSummary').textContent=fmt(t('hostSummaryFmt'),{os:(host.os||'-')+(host.arch?' '+host.arch:''),c:host.cpus||'-',u:up(host.uptime_s)});
     kvInto($('hostKv'),[['OS',(host.os||'-')+(host.arch?' '+host.arch:'')],['kernel',host.kernel],['CPUs',host.cpus],['RAM',host.mem_total_gb!=null?host.mem_available_gb+' / '+host.mem_total_gb+' GB':null],['load',host.loadavg?host.loadavg.join(' / '):null],['uptime',host.uptime_s!=null?up(host.uptime_s):null],['GPU',gpu.vendor?gpu.vendor+(gpu.name?' · '+gpu.name:'')+(gpu.source?' ('+gpu.source+')':''):t('gpuNone')],['GTT used',gpu.gtt_used_mb!=null?Math.round(gpu.gtt_used_mb)+' MB':null]]);
     var b=host.build,bk=$('buildKv');if(b){kvInto(bk,[['backend',b.backend],['build_dir',b.build_dir],['cmake_args',b.cmake_args],['engine',b.engine_version],['commit',b.engine_commit],['installed',b.installed_at],['detected GPU',b.detected&&b.detected.gpus?b.detected.gpus.map(function(g2){return (g2.vendor||'?')+' '+(g2.name||'');}).join('; '):null]]);$('buildOut').textContent=JSON.stringify(b,null,2);}else{bk.innerHTML='<div class="dim" style="padding:10px 12px">'+esc(t('empty'))+'</div>';$('buildOut').textContent='';}
-    // ---- journal select ----
-    var js=$('journalUnit'),cur=js.value;js.innerHTML=svc.map(function(s){return '<option value="'+esc(s.unit)+'">'+esc(s.unit)+'</option>';}).join('');if(cur&&svc.some(function(s){return s.unit===cur;}))js.value=cur;
+    // ---- active recipe (what the router unit really runs, read-only from systemd) ----
+    var rc=d.recipe||null;$('recipeCmd').textContent=rc&&rc.argv&&rc.argv.length?rc.argv.join(' '):t('recipeNone');
+    $('recipeMeta').textContent=rc&&rc.cwd?t('recipeCwd')+' '+rc.cwd:'';
+    // ---- journal select (every stack unit known) ----
+    var js=$('journalUnit'),cur=js.value;js.innerHTML=rowsAll.map(function(x){return '<option value="'+esc(x.unit)+'">'+esc(x.unit)+'</option>';}).join('');if(cur&&rowsAll.some(function(x){return x.unit===cur;}))js.value=cur;
     $('lastUpdate').textContent=(d.generated||'').replace('T',' ').slice(0,19)+' UTC';
   }
   function fetchStatus(){var la=$('ledApi');la.classList.add('pulse');fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){la.classList.remove('pulse');state.apiUp=true;state.data=d;pushHistory(d);render(d);drawSpark();}).catch(function(e){la.classList.remove('pulse');state.apiUp=false;if(state.data)render(state.data);setLed($('ledApi'),'bad');$('ledApiText').textContent=t('apiDown');toast(t('apiDown')+': '+e.message,'bad');pushHistory({});drawSpark();});}
   function schedule(){clearTimeout(state.timer);if(state.pollMs>0){state.nextAt=Date.now()+state.pollMs;state.timer=setTimeout(function(){fetchStatus();schedule();},state.pollMs);}else{state.nextAt=0;}updateNextIn();}
   function updateNextIn(){$('nextIn').textContent=state.nextIn?fmt(t('nextInFmt'),{s:Math.max(0,Math.ceil((state.nextAt-Date.now())/1000))}):t('paused');}
   function api(method,path,body,token){var h={'Accept':'application/json'};if(token)h['X-Miniv-Token']=token;if(body)h['Content-Type']='application/json';return fetch(path,{method:method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'}).then(function(r){return r.text().then(function(txt){var d=null;try{d=txt?JSON.parse(txt):{};}catch(e){d={error:txt.slice(0,300)};}if(!r.ok){var er=new Error((d&&d.error)||('HTTP '+r.status));er.status=r.status;er.data=d;throw er;}return d;});});}
-  function control(action,target,label){var token=localStorage.getItem('miniv.adminToken');if(!token){toast(t('needCtrl'),'bad');return;}$('ctrlOut').hidden=false;$('ctrlOut').textContent=t('busy')+' '+label;api('POST','/api/control',{action:action,target:target},token).then(function(d){$('ctrlOut').textContent=JSON.stringify(d,null,2);toast(d.ok===false?t('actionFail'):t('actionOk'),d.ok===false?'bad':'ok');fetchStatus();}).catch(function(e){$('ctrlOut').textContent=(e.status===409?t('refused')+'\n':'')+JSON.stringify(e.data||{error:e.message},null,2);toast(e.status===409?t('refused'):t('actionFail')+' ('+e.message+')','bad');if(e.status===409)fetchStatus();});}
-  function loadDocs(){api('GET','/api/docs').then(function(d){var list=(d.docs||[]),el=$('docsList');if(!list.length){el.innerHTML='<div class="dim" style="padding:12px">'+esc(t('docsEmpty'))+'</div>';return;}el.innerHTML=list.map(function(x){return '<button class="key" data-action="doc" data-target="'+esc(x.name)+'"><span class="mono">'+esc(x.name)+'</span><small>'+(x.bytes/1024).toFixed(1)+' KB · '+esc(t('load'))+'</small></button>';}).join('');}).catch(function(e){$('docsList').innerHTML='<div class="dim" style="padding:12px">'+esc(e.message)+'</div>';});}
+  function control(action,target,label,outEl){var token=localStorage.getItem('miniv.adminToken');if(!token){toast(t('needCtrl'),'bad');return;}outEl=outEl||$('ctrlOut');outEl.hidden=false;outEl.textContent=t('busy')+' '+label;api('POST','/api/control',{action:action,target:target},token).then(function(d){outEl.textContent=JSON.stringify(d,null,2);toast(d.ok===false?t('actionFail'):t('actionOk'),d.ok===false?'bad':'ok');fetchStatus();}).catch(function(e){outEl.textContent=(e.status===409?t('refused')+'\n':'')+JSON.stringify(e.data||{error:e.message},null,2);toast(e.status===409?t('refused'):t('actionFail')+' ('+e.message+')','bad');if(e.status===409)fetchStatus();});}
+  function docButtons(list){return list.map(function(x){return '<button class="key" data-action="doc" data-group="'+esc(x.group)+'" data-target="'+esc(x.name)+'"><span class="mono">'+esc(x.name)+'</span><small>'+(x.bytes/1024).toFixed(1)+' KB · '+esc(t('load'))+'</small></button>';}).join('');}
+  function loadDocs(){api('GET','/api/docs').then(function(d){var all=d.docs||[],rec=all.filter(function(x){return x.group==='recipe';}),run=all.filter(function(x){return x.group!=='recipe';});
+      $('recipesList').innerHTML=rec.length?docButtons(rec):'<div class="dim" style="padding:12px">'+esc(t('recipesEmpty'))+'</div>';
+      $('docsList').innerHTML=run.length?docButtons(run):'<div class="dim" style="padding:12px">'+esc(t('docsEmpty'))+'</div>';}).catch(function(e){$('docsList').innerHTML='<div class="dim" style="padding:12px">'+esc(e.message)+'</div>';});}
+  // mdLite(): tiny, escaped Markdown rendering (headings, paragraphs, lists, tables, fenced code) for runbooks and recipes in the modal.
+  function mdLite(src){var out=[],inCode=false,lang='',buf=[],para=[],list=[],table=[];
+    function flushP(){if(para.length){out.push('<p>'+esc(para.join(' '))+'</p>');para=[];}}
+    function flushL(){if(list.length){out.push('<ul>'+list.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul>');list=[];}}
+    function flushT(){if(table.length){var h=table.shift();out.push('<table><thead><tr>'+h.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>'+table.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>');table=[];}}
+    function cells(ln){return ln.replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(c){return c.trim();});}
+    function isSep(ln){return /^\|?[\s:\-|]+\|?$/.test(ln)&&ln.indexOf('-')>=0;}
+    src.split('\n').forEach(function(ln){ if(inCode){if(/^```/.test(ln)){out.push('<pre>'+esc(buf.join('\n'))+'</pre>');buf=[];inCode=false;}else{buf.push(ln);}return;}
+      if(/^```/.test(ln)){flushP();flushL();flushT();inCode=true;return;}
+      var m=ln.match(/^(#{1,3})\s+(.*)$/);if(m){flushP();flushL();flushT();out.push('<h'+m[1].length+'>'+esc(m[2])+'</h'+m[1].length+'>');return;}
+      if(/^\s*[-*]\s+/.test(ln)){flushP();flushT();list.push(ln.replace(/^\s*[-*]\s+/,''));return;}
+      if(ln.trim().charAt(0)==='|'){flushP();flushL();if(isSep(ln))return;table.push(cells(ln));return;}
+      if(!ln.trim()){flushP();flushL();flushT();return;}
+      flushL();flushT();para.push(ln.trim());});
+    if(inCode&&buf.length)out.push('<pre>'+esc(buf.join('\n'))+'</pre>');flushP();flushL();flushT();return out.join('');}
+  function showMd(title,text){$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var d=document.createElement('div');d.className='md';d.innerHTML=mdLite(text);/* safe: mdLite() escapes every text fragment; only fixed tag names are emitted */b.appendChild(d);$('modalConfirm').hidden=true;$('modal').classList.add('on');}
   function copyText(txt){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(txt);}return new Promise(function(res,rej){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}document.body.removeChild(ta);ok?res():rej(new Error('copy'));});}
   /* ---- routing: one view visible at a time, state in the URL hash ---- */
-  var VIEWS=['panel','router','services','journal','guards','host','docs'];
+  var VIEWS=['panel','router','services','journal','host','docs'];
   function currentView(){var v=String(location.hash||'').replace(/^#\/?/, '');return VIEWS.indexOf(v)>=0?v:'panel';}
   function applyRoute(){var v=currentView();document.querySelectorAll('section.view').forEach(function(s){s.hidden=s.id!=='sec-'+v;});document.querySelectorAll('#nav .fkey').forEach(function(b){var on=b.getAttribute('data-target')===v;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(v==='docs')loadDocs();if(v==='journal'&&!$('journalOut').textContent)$('journalOut').textContent=t('journalEmpty');document.title='MiniV Stack Home - '+t('nav'+v.charAt(0).toUpperCase()+v.slice(1));window.scrollTo(0,0);}
   function go(v){if(VIEWS.indexOf(v)<0)v='panel';if(currentView()===v){applyRoute();return;}location.hash='/'+v;}
@@ -516,17 +566,18 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     if(a==='token-clear'){localStorage.removeItem('miniv.adminToken');toast(t('tokCleared'),'ok');if(state.data)render(state.data);return;}
     if(a==='restart-router'){confirmBox(t('confirmTitle'),t('restartConfirm'),function(){control('restart','router','router restart');});return;}
     if(a==='smoke'){confirmBox(t('confirmTitle'),t('smokeConfirm'),function(){var token=localStorage.getItem('miniv.adminToken');if(!token){toast(t('needCtrl'),'bad');return;}$('ctrlOut').hidden=false;$('ctrlOut').textContent=t('busy')+' smoke';api('POST','/api/smoke',null,token).then(function(d){$('ctrlOut').textContent=(d.output||'')+'\nrc='+d.rc;toast(d.ok?t('done'):t('failed'),d.ok?'ok':'bad');fetchStatus();}).catch(function(e){$('ctrlOut').textContent=JSON.stringify(e.data||{error:e.message},null,2);toast(t('failed')+' ('+e.message+')','bad');});});return;}
-    if(a==='lane'){control(el.getAttribute('data-cmd'),tg.indexOf('service:')===0?tg:'lane:'+tg,tg);return;}
+    if(a==='svc'){var cmd=el.getAttribute('data-cmd'),unit=el.getAttribute('data-unit'),msg=fmt(t('svcConfirm'+cmd.charAt(0).toUpperCase()+cmd.slice(1).replace('-','')),{u:unit});confirmBox(t('confirmTitle'),msg,function(){control(cmd,tg,unit+' '+cmd,$('svcOut'));});return;}
+    if(a==='copy-recipe'){var rc=state.data&&state.data.recipe;copyText(rc&&rc.argv?rc.argv.join(' '):'').then(function(){toast(t('copied'),'ok');},function(){toast(t('copyFail'),'bad');});return;}
     if(a==='journal'){var u=$('journalUnit').value,n=parseInt($('journalN').value,10);$('journalOut').textContent=t('loading');api('GET','/api/journal?unit='+encodeURIComponent(u)+'&n='+n).then(function(d){$('journalOut').textContent=(d.lines||[]).join('\n')||t('empty');}).catch(function(e){$('journalOut').textContent=JSON.stringify(e.data||{error:e.message},null,2);});return;}
     if(a==='copy'){copyText($('journalOut').textContent||'').then(function(){toast(t('copied'),'ok');},function(){toast(t('copyFail'),'bad');});return;}
     if(a==='mrow'){state.openRows[tg]=!state.openRows[tg];if(!state.openRows[tg])delete state.openRows[tg];if(state.data)render(state.data);return;}
-    if(a==='doc'){fetch('/docs/'+encodeURIComponent(tg),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(function(txt){showDoc(tg,txt);}).catch(function(e){toast(t('docsLoadErr')+': '+e.message,'bad');});return;}
+    if(a==='doc'){var grp=el.getAttribute('data-group');fetch('/docs/'+(grp?encodeURIComponent(grp)+'/':'')+encodeURIComponent(tg),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(function(txt){showMd(tg,txt);}).catch(function(e){toast(t('docsLoadErr')+': '+e.message,'bad');});return;}
     if(a==='modal-close'){closeModal();return;}
     if(a==='confirm'){var f=pendingConfirm;closeModal();if(f)f();return;}
   });
   document.addEventListener('change',function(ev){if(ev.target.id==='pollSel'){var v=parseInt(ev.target.value,10);state.pollMs=v*1000;schedule();}});
   window.addEventListener('hashchange',applyRoute);
-  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){$('modal').classList.remove('on');pendingConfirm=null;return;}if(ev.target.matches('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;if(ev.key>='1'&&ev.key<='7'){go(VIEWS[+ev.key-1]);return;}if(ev.key==='r'||ev.key==='R'){fetchStatus();schedule();}});
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){$('modal').classList.remove('on');pendingConfirm=null;return;}if(ev.target.matches('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;if(ev.key>='1'&&ev.key<='9'&&+ev.key<=VIEWS.length){go(VIEWS[+ev.key-1]);return;}if(ev.key==='r'||ev.key==='R'){fetchStatus();schedule();}});
   setInterval(updateNextIn,1000);
   applyI18n();applyRoute();fetchStatus();schedule();
 })();
