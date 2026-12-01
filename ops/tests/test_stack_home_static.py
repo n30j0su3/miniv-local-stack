@@ -58,6 +58,29 @@ class StackHomeStaticTest(unittest.TestCase):
         self.assertIn("/api/journal", self.script)
         self.assertIn("/api/control", self.script)
 
+    def test_single_view_routing(self):
+        """Nav regression (maintainer QA 2026-12-01: 'el nav no funciona'): one view visible at a time must be structural.
+        Every section.view is hidden unless its id matches the hash view, and [hidden] beats any display rule."""
+        self.assertIn("[hidden]{display:none!important}", self.html)
+        sections = re.findall(r'<section class="view" id="(sec-[a-z]+)"', self.html)
+        self.assertEqual(len(sections), 7)
+        targets = re.findall(r'data-action="nav" data-target="([a-z]+)"', self.html)
+        self.assertEqual(sorted("sec-" + t for t in set(targets)), sorted(sections))
+        self.assertIn("s.hidden=s.id!=='sec-'+v", self.script)
+        self.assertIn("window.addEventListener('hashchange',applyRoute)", self.script)
+        hidden = re.findall(r'<section class="view" id="sec-[a-z]+"( hidden)?', self.html)
+        self.assertEqual([h for h in hidden], [""] + [" hidden"] * 6, "only the panel view is visible by default")
+
+    def test_alerts_come_before_metrics(self):
+        """The operator's question is 'is my stack OK, and if not, what do I do?': alerts precede every KPI."""
+        self.assertLess(self.html.index('id="alertsList"'), self.html.index('id="kRouter"'))
+
+    def test_seven_segment_alphabet(self):
+        """The LED counters render digits plus the words IDLE / UP / DOWN; every glyph must have a segment map."""
+        for ch in "0123456789IDLEUP":
+            self.assertRegex(self.script, rf"'{ch}':'[a-g]+'", f"no seven-segment map for {ch!r}")
+        self.assertRegex(self.script, r"'-':'g'")
+
     def test_node_check_if_available(self):
         node = shutil.which("node")
         if not node:

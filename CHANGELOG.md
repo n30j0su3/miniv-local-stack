@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 — 2026-12-01
+
+### Command Center v7: panel frontal de la máquina
+- `ops/ui/miniv-stack-home.html` rediseñado como un panel frontal de hardware (bezel grafito, wells, LEDs, VFD,
+  contadores de 7 segmentos, teclas de función) siguiendo el método de diseño de la agencia (`PRODUCT.md`, `DESIGN.md`,
+  `.impeccable/design.json`). Misma Health API, mismos datos reales; nada simulado.
+- **Navegación arreglada:** enrutado estructural con hash (`#/panel`, `#/router`, `#/services`, `#/models`, `#/guards`,
+  `#/journal`, `#/docs`), una sola vista visible (`hidden` + `[hidden]{display:none!important}`), teclas de función con
+  LED de atención, dígitos 1–7 del teclado, foco visible y `prefers-reduced-motion`. Regresión estática que falla si
+  vuelven dos vistas visibles, si falta `hashchange` o si las alertas no van antes que las métricas.
+- **Panel orientado a la respuesta:** alertas primero (API caída, router caído, unidades en failed, lock/lease/slot,
+  token ausente, fallos ajenos del host) con una tecla que salta a la vista que lo resuelve; contadores (modelos cargados,
+  decode tok/s, slots ocupados, prefill tok/s) que muestran `IDLE`/`UP`/`DOWN` en lugar de inventar movimiento; medidores
+  LED de RAM libre, VRAM (usada/total), carga y servicios del stack (las unidades en failed no listadas en `services`
+  cuentan en el total); traza de decode (línea verde) y prefill (ámbar) con explicación cuando el router está idle.
+- Router: LEDs activo/inactivo, estado del router y de la API por separado, presets por modelo (`[alias]` / `[model:alias]`).
+- Guardas: circuito de reinicio fail-closed dibujado como tal (lock / lease / slot ocupado), botón de reinicio con
+  confirmación y estados disabled según la API. Journal: selector de unidad acotado, contador de líneas y la unidad
+  deshabilitada cuando no hay datos. Runbooks: índice + lectura en modal, con estado vacío honesto.
+- i18n ES/EN completo para las siete vistas; `kbd` para atajos; toasts para resultados; modal con `role="dialog"`.
+- Placeholders `-` (segmento g encendido) y sin em-dashes en datos; `h2` para el título del modal (orden de encabezados).
+- Gate de diseño: detector Impeccable con 0 errores; 7 warnings revisados (leyendas mayúsculas de 11px, mayúsculas en
+  leyendas, fuente de sistema) — decisión documentada en `DESIGN.md`.
+- QA de navegador (Playwright, read-only, contra la instancia LAN): 48/48 checks, 0 errores de consola, ES/EN, móvil
+  390px; auditoría de layout 21/21 combinaciones vista×viewport sin clipping, sin solapes, contraste ≥ 4.5:1.
+
 ## 0.2.1 — 2026-12-01
 
 ### QA desde la LAN

@@ -4,349 +4,531 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="artifact" content="MINIV-STACK-HOME-v6 (public)">
+<meta name="artifact" content="MINIV-STACK-HOME-v7 (public)">
+<!-- impeccable-disable single-font, dark-glow -- two families live in the tokens --sans / --mono (system stacks, unresolvable to the scanner); LED emission and VFD readout glow are the status signal of a hardware front panel, capped at 8px and only on lit indicators/readouts -->
 <title>MiniV Stack Home — Command Center</title>
 <style>
-:root{--bg:#05090d;--panel:rgba(10,20,27,.82);--panel2:rgba(15,31,40,.74);--line:rgba(34,211,238,.18);--line2:rgba(34,211,238,.45);--cyan:#22d3ee;--turq:#40e0d0;--lime:#a3e635;--amber:#fbbf24;--red:#fb7185;--white:#edfafd;--muted:#9fb3c1;--dim:#6b7f8d;--glass:blur(14px)}
+:root{
+  --bezel:#15181b;--bezel2:#1c2024;--bezel3:#24292e;--well:#0a0c0e;--well2:#0f1215;
+  --groove:rgba(255,255,255,.07);--groove2:rgba(0,0,0,.65);
+  --txt:#e9eef1;--legend:#a7b0b8;--legend2:#848d96;
+  --vfd:#dff5ea;--vfd2:#9fd3bf;
+  --led-ok:#4ade80;--led-warn:#fbbf24;--led-bad:#ff6272;--led-off:rgba(255,255,255,.07);
+  --seg:#6ff59a;--seg-off:rgba(111,245,154,.10);
+  --sans:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:6px;
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,rgba(34,211,238,.12),transparent 60%),radial-gradient(900px 500px at 100% 110%,rgba(64,224,208,.10),transparent 60%),var(--bg);color:var(--white);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-a{color:var(--turq)}
-button{font:inherit;cursor:pointer}
-button:disabled{cursor:not-allowed;opacity:.45;filter:saturate(.35)}
-code,pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.rail{position:sticky;top:0;height:100vh;padding:18px 14px;border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(8,18,24,.92),rgba(5,9,13,.92));display:flex;flex-direction:column;gap:6px}
-.brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--turq));display:grid;place-items:center;font-weight:800;color:#04141a;box-shadow:0 0 24px rgba(34,211,238,.45)}
-.brand b{font-size:15px;letter-spacing:.04em}
-.brand small{display:block;color:var(--muted);font-size:11px}
-.nav{display:flex;flex-direction:column;gap:4px}
-.nav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);text-align:left}
-.nav button:hover{background:rgba(34,211,238,.08);color:var(--white)}
-.nav button.on{background:rgba(34,211,238,.12);border-color:var(--line2);color:var(--white)}
-.nav .ic{width:18px;text-align:center;color:var(--turq)}
-.rail .foot{margin-top:auto;color:var(--dim);font-size:11.5px;line-height:1.45}
-.rail .foot b{color:var(--muted)}
-main{padding:22px 26px 60px;max-width:1400px;width:100%}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-.top h1{margin:0;font-size:24px;letter-spacing:.02em}
-.top .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(34,211,238,.10);font-weight:700;font-size:12px;letter-spacing:.06em}
-.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime)}
-.pill.ok .dot{background:var(--lime)}.pill.degraded .dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
-.pill.down .dot{background:var(--red);box-shadow:0 0 10px var(--red)}
-.pill.live{background:rgba(163,230,53,.12);border-color:rgba(163,230,53,.45);color:#d9f99d}
-.pill.live .dot{background:var(--lime);animation:pulse 1.6s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sel,.inp{padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:rgba(2,6,23,.5);color:var(--white);font:inherit}
-.inp:disabled{cursor:not-allowed;opacity:.5;border-color:var(--line);color:var(--muted)}
-.btn{padding:8px 13px;border-radius:11px;border:1px solid var(--line2);background:rgba(34,211,238,.10);color:var(--white);font-weight:600}
-.btn:hover:not(:disabled){background:rgba(34,211,238,.2)}
-.btn.primary{background:linear-gradient(135deg,rgba(34,211,238,.35),rgba(64,224,208,.25));border-color:var(--turq)}
-.btn.warn{border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.12)}
-.btn.danger{border-color:rgba(251,113,133,.6);background:rgba(251,113,133,.12)}
-.btn.ghost{background:transparent}
-.btn.xs{padding:4px 9px;font-size:12px;border-radius:8px}
-.grid{display:grid;gap:14px}
-.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-.card{padding:16px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);backdrop-filter:var(--glass)}
-.card h2{margin:0 0 12px;font-size:16px;letter-spacing:.02em;display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
-.card h2 small{color:var(--dim);font-weight:500;font-size:12px}
-.kpi small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
-.kpi .v{font-size:26px;font-weight:800;line-height:1.15;margin-top:4px}
-.kpi .s{color:var(--muted);font-size:12px;margin-top:2px}
-.kpi .v.ok{color:var(--lime)}.kpi .v.warn{color:var(--amber)}.kpi .v.bad{color:var(--red)}
-.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
-section{display:none}
-section.on{display:block}
-.stack{display:grid;gap:14px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(34,211,238,.10);vertical-align:top}
-th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
+[hidden]{display:none!important}
+html,body{margin:0;background:#0d0f11;color:var(--txt);font:14px/1.5 var(--sans)}
+a{color:var(--vfd2)}
+code,pre{font:12.5px/1.5 var(--mono)}
+button,select,input{font:inherit}
+:focus-visible{outline:2px solid var(--led-ok);outline-offset:2px}
+.panel{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;background:linear-gradient(180deg,#171a1e,var(--bezel) 32%)}
+/* machined grooves: a light line over a dark line */
+.groove{border-bottom:1px solid var(--groove);box-shadow:0 1px 0 var(--groove2)}
+/* ---- status strip (top edge of the panel) ---- */
+.status{display:flex;align-items:center;gap:16px;padding:10px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;padding-right:16px;border-right:1px solid var(--groove)}
+.brand .mark{display:grid;place-items:center;width:34px;height:34px;border-radius:var(--r);background:var(--bezel2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(0,0,0,.6);font:800 12px var(--sans);letter-spacing:.08em;color:var(--vfd)}
+.brand b{display:block;font:700 13.5px/1.1 var(--sans);letter-spacing:.14em;color:var(--txt)}
+.brand small{display:block;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--legend2);margin-top:3px}
+.leds{display:flex;gap:18px;flex-wrap:wrap}
+.ind{display:inline-flex;align-items:center;gap:7px;font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--legend);white-space:nowrap}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--led-off);box-shadow:inset 0 1px 1px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.5);flex:none}
+.led.ok{background:var(--led-ok);box-shadow:0 0 6px rgba(74,222,128,.6),inset 0 0 1px #fff}
+.led.warn{background:var(--led-warn);box-shadow:0 0 6px rgba(251,191,36,.6),inset 0 0 1px #fff}
+.led.bad{background:var(--led-bad);box-shadow:0 0 6px rgba(255,98,114,.65),inset 0 0 1px #fff}
+.led.pulse{animation:ledpulse 1.8s infinite}
+@keyframes ledpulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.led.pulse{animation:none}.key,.fkey{transition:none}}
+.spacer{flex:1 1 auto}
+.meta{display:flex;gap:14px;align-items:center;font:12px var(--mono);color:var(--legend2);white-space:nowrap}
+.meta b{color:var(--legend);font-weight:600}
+.keys{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* ---- hardware keys ---- */
+.key{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--r);border:0;background:linear-gradient(180deg,var(--bezel3),var(--bezel2));color:var(--txt);font:600 13px var(--sans);letter-spacing:.02em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.7),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45);transition:background .15s,transform .08s,box-shadow .08s;white-space:nowrap}
+.key:hover:not(:disabled){background:linear-gradient(180deg,#2a3036,#20252a)}
+.key:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.7),0 0 0 #0b0d0f,0 1px 2px rgba(0,0,0,.4)}
+.key:disabled{cursor:not-allowed;opacity:.45;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(0,0,0,.5),0 2px 0 #0b0d0f;transform:none}
+.key.xs{padding:4px 9px;font-size:11.5px;gap:6px}
+.key.danger{color:#ffc2c8}
+.key.danger .led{background:var(--led-bad);box-shadow:0 0 5px rgba(255,98,114,.6)}
+.key .k{font:600 11px var(--mono);color:var(--legend2);letter-spacing:.04em}
+.key.solid{background:linear-gradient(180deg,#2d333a,#23282e);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px var(--groove),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45)}
+select.sel,input.inp{padding:7px 10px;border-radius:var(--r);border:1px solid var(--groove);background:var(--well);color:var(--txt);font:12.5px var(--mono);box-shadow:inset 0 1px 2px rgba(0,0,0,.7)}
+input.inp:disabled{opacity:.5;cursor:not-allowed}
+/* ---- body: function keys column + display ---- */
+.body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
+.fkeys{display:flex;flex-direction:column;gap:6px;padding:14px 12px 14px 22px;border-right:1px solid var(--groove);box-shadow:1px 0 0 var(--groove2)}
+.fkey{justify-content:flex-start;width:100%;padding:9px 12px;gap:10px;text-align:left}
+.fkey .num{font:600 11px var(--mono);color:var(--legend2);min-width:18px;letter-spacing:.02em}
+.fkey.on{background:var(--bezel3);box-shadow:inset 0 0 0 1px var(--groove),inset 0 2px 0 rgba(255,255,255,.05),0 0 0 #0b0d0f,0 1px 2px rgba(0,0,0,.3);transform:translateY(2px)}
+.fkey .lbl{flex:1 1 auto}
+.fkeys .group{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--legend2);padding:10px 12px 2px}
+.fkeys .side{margin-top:auto;padding:8px 12px 0;font:11px/1.5 var(--mono);color:var(--legend2)}
+.display{padding:18px 22px 28px;display:grid;gap:16px;align-content:start;min-width:0}
+.view{display:grid;gap:16px;min-width:0}
+.view h1{margin:0;font:700 15px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--txt)}
+.view .lead{margin:3px 0 0;color:var(--legend2);font-size:12.5px;max-width:72ch}
+/* ---- wells (recessed display areas) ---- */
+.well{background:var(--well);border-radius:var(--r);box-shadow:inset 0 1px 0 rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.05);min-width:0}
+.well>header{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend);flex-wrap:wrap}
+.well>header small{font:500 11px var(--sans);letter-spacing:.02em;text-transform:none;color:var(--legend2)}
+.well>.pad{padding:12px}
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.readout{display:grid;gap:6px;padding:12px 12px 10px}
+.readout .lg small{font:600 11px var(--mono);text-transform:none;letter-spacing:0;color:var(--legend2)}
+.readout .lg{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.readout .sub{font:12px var(--sans);color:var(--legend2);min-height:18px;overflow-wrap:anywhere}
+.seg{display:block;height:50px;width:100%}
+.seg polygon.on{fill:var(--seg);filter:drop-shadow(0 0 3px rgba(111,245,154,.55))}
+.seg polygon.off{fill:var(--seg-off)}
+.seg rect.dp{fill:var(--seg)}
+.word{font:800 30px/50px var(--sans);letter-spacing:.1em;color:var(--vfd);text-shadow:0 0 8px rgba(223,245,234,.25);min-height:50px}
+.word.ok{color:var(--led-ok);text-shadow:0 0 8px rgba(74,222,128,.35)}
+.word.bad{color:var(--led-bad);text-shadow:0 0 8px rgba(255,98,114,.35)}
+/* ---- LED bar meters ---- */
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.meter{padding:10px 12px 12px;display:grid;gap:7px}
+.meter .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend)}
+.meter .top b{font:600 12.5px var(--mono);color:var(--vfd);letter-spacing:0;text-transform:none}
+.meter .sub{font:11.5px var(--sans);color:var(--legend2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;gap:3px}
+.bars i{flex:1 1 0;height:14px;border-radius:2px;background:var(--led-off);box-shadow:inset 0 1px 1px rgba(0,0,0,.7)}
+.bars i.on{background:var(--led-ok);box-shadow:inset 0 0 1px #fff,0 0 4px rgba(74,222,128,.35)}
+.bars i.on.warn{background:var(--led-warn);box-shadow:inset 0 0 1px #fff,0 0 4px rgba(251,191,36,.35)}
+.bars i.on.bad{background:var(--led-bad);box-shadow:inset 0 0 1px #fff,0 0 4px rgba(255,98,114,.35)}
+/* ---- trace window ---- */
+.trace svg{display:block;width:100%;height:170px}
+.trace .lgrow{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:0 12px 10px;font:12px var(--mono);color:var(--legend2)}
+.trace .lgrow .sw{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* ---- alerts ---- */
+.alerts .list{display:grid}
+.alert{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font:12.5px var(--sans)}
+.alert:last-child{border-bottom:0}
+.alert .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.alert .t.bad{color:#ffd0d5}.alert .t.warn{color:#fde7a8}
+.quiet{display:flex;align-items:center;gap:10px;padding:10px 12px;font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--legend)}
+/* ---- tables ---- */
+.tw{overflow:auto;min-width:0}
+table{width:100%;border-collapse:collapse;font:12.5px var(--mono)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top;white-space:nowrap}
+th{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend);position:sticky;top:0;background:var(--well)}
 tr:last-child td{border-bottom:0}
-td.mono,th.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
-.badge{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);font-size:11px;font-weight:700;letter-spacing:.06em}
-.badge.ok{color:#bbf7d0;border-color:rgba(163,230,53,.5);background:rgba(163,230,53,.12)}
-.badge.warn{color:#fde68a;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.12)}
-.badge.bad{color:#fecdd3;border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.12)}
-.badge.idle{color:#cbd5e1;border-color:rgba(148,163,184,.4);background:rgba(148,163,184,.10)}
-.muted{color:var(--muted)}.dim{color:var(--dim)}
-.spark{width:100%;height:72px;display:block}
-.guards{display:grid;gap:10px}
-.guard{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:var(--panel2)}
-.guard .ok{color:var(--lime);font-weight:800;font-size:18px}
-.guard .bad{color:var(--red);font-weight:800;font-size:18px}
-.guard b{display:block}
-.guard small{color:var(--muted)}
-.panel{display:grid;gap:12px}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+td.wrap{white-space:normal;overflow-wrap:anywhere}
+.st{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.dim{color:var(--legend2)}.mute{color:var(--legend)}
+pre.out{margin:0;padding:12px;max-height:460px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--vfd);font-size:12.5px;background:transparent}
+/* ---- key-value readouts ---- */
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:rgba(255,255,255,.05)}
+.kv>div{background:var(--well);padding:10px 12px;min-width:0}
+.kv small{display:block;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--legend2);margin-bottom:4px}
+.kv span{font:12.5px var(--mono);color:var(--txt);overflow-wrap:anywhere}
+/* ---- guards ---- */
+.guards{display:grid}
+.guard{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.guard:last-child{border-bottom:0}
+.guard b{display:block;font:600 13px var(--sans);color:var(--txt)}
+.guard small{color:var(--legend2);font:11.5px var(--mono);overflow-wrap:anywhere}
+.guard .big{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--sans);color:#0a0c0e}
+.guard .big.ok{background:var(--led-ok);box-shadow:0 0 8px rgba(74,222,128,.5)}
+.guard .big.bad{background:var(--led-bad);box-shadow:0 0 8px rgba(255,98,114,.5)}
+/* ---- control plate ---- */
+.plate{display:grid;gap:12px;padding:14px 12px}
+.note{padding:10px 12px;border-radius:var(--r);background:var(--well2);color:var(--legend);font-size:12.5px;border:1px solid rgba(255,255,255,.05)}
+.note code{color:var(--vfd2)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.note{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(2,6,23,.45);color:var(--muted);font-size:12.5px}
-.note code{color:var(--turq)}
-pre.out{max-height:420px;overflow:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(2,6,23,.6);white-space:pre-wrap;word-break:break-word;margin:0;color:#d7f6fb}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.kv div{padding:10px 12px;border-radius:12px;background:rgba(2,6,23,.4);border:1px solid rgba(34,211,238,.10)}
-.kv small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.kv span{font-size:13.5px}
-.toast{position:fixed;right:22px;bottom:22px;padding:12px 16px;border-radius:12px;border:1px solid var(--line2);background:rgba(10,20,27,.96);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:420px;font-size:13px;z-index:50}
-.toast.on{opacity:1;transform:none}
-.toast.ok{border-color:rgba(163,230,53,.6)}.toast.bad{border-color:rgba(251,113,133,.6)}
-.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(2,6,23,.6);z-index:40;padding:20px}
+details{border-top:1px solid rgba(255,255,255,.05)}
+details>summary{cursor:pointer;padding:10px 12px;font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--legend);list-style:none}
+details>summary::before{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid var(--legend2);border-bottom:1.5px solid var(--legend2);transform:rotate(-45deg);margin:0 6px 2px 3px;vertical-align:middle}
+details[open]>summary::before{transform:rotate(45deg);margin-bottom:0}
+details>summary:focus-visible{outline-offset:-2px}
+details>.pad{padding:0 12px 12px}
+/* ---- runbooks ---- */
+.docs{display:grid;gap:6px;padding:12px}
+.docs .key{justify-content:space-between;width:100%;text-align:left}
+.docs .key small{font:500 11.5px var(--sans);color:var(--legend2)}
+/* ---- footer function-key legend ---- */
+.fbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:9px 22px;font:12px var(--mono);color:var(--legend2)}
+.fbar kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;background:var(--bezel2);box-shadow:inset 0 0 0 1px var(--groove),0 1px 0 #0b0d0f;color:var(--legend);font:600 11px var(--mono);text-align:center;margin-right:3px}
+/* ---- toast / modal ---- */
+.toast{position:fixed;left:50%;bottom:56px;transform:translate(-50%,8px);padding:10px 16px;border-radius:var(--r);background:var(--bezel2);box-shadow:inset 0 0 0 1px var(--groove),0 8px 24px rgba(0,0,0,.6);opacity:0;transition:.18s;pointer-events:none;font:600 12px var(--sans);letter-spacing:.04em;z-index:50;display:flex;align-items:center;gap:8px}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,7,8,.72);z-index:40;padding:20px}
 .modal.on{display:grid}
-.modal .box{width:min(760px,100%);max-height:90vh;overflow:auto;padding:20px 22px;border-radius:16px;border:1px solid var(--line2);background:rgba(8,18,24,.98);box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.modal h3{margin:0 0 10px;font-size:17px}
-.hr{height:1px;background:var(--line);margin:14px 0}
-.docs{display:flex;flex-direction:column;gap:8px}
-.docs button{text-align:left;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:rgba(34,211,238,.06);color:var(--white)}
-.docs button:hover{background:rgba(34,211,238,.14)}
-.docs small{color:var(--muted);margin-left:8px}
-@media(max-width:980px){.app{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0}.nav{flex-direction:row;flex-wrap:wrap}.rail .foot{display:none}main{padding:16px}}
+.modal .box{width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:var(--r);background:var(--bezel2);box-shadow:inset 0 0 0 1px var(--groove),inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.7)}
+.modal .box header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--groove)}
+.modal .box header h2{margin:0;font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--txt)}
+.modal .box .body{display:block;padding:14px 16px}
+.modal .box footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--groove)}
+/* ---- responsive ---- */
+@media(max-width:1120px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:920px){
+  .status{padding:10px 14px;gap:12px}
+  .brand{padding-right:12px}
+  .meta{flex-wrap:wrap;white-space:normal}
+  .body{grid-template-columns:1fr}
+  .fkeys{flex-direction:row;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--groove);box-shadow:0 1px 0 var(--groove2);position:sticky;top:0;z-index:20;background:var(--bezel);scrollbar-width:thin}
+  .fkey{width:auto;padding:7px 11px;font-size:12.5px}
+  .fkeys .group,.fkeys .side{display:none}
+  .display{padding:14px 12px 22px}
+  .fbar{padding:8px 14px}
+}
+@media(max-width:520px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.kv{grid-template-columns:1fr 1fr}.leds{gap:12px}}
+.mono{font-family:var(--mono);letter-spacing:0}
+.key:focus-visible,.sel:focus-visible,.inp:focus-visible,summary:focus-visible{outline:2px solid var(--seg);outline-offset:2px}
+@keyframes viewOn{from{opacity:.45}to{opacity:1}}
+section.view:not([hidden]){animation:viewOn .2s ease-out}
+@media(prefers-reduced-motion:reduce){section.view:not([hidden]){animation:none}.toast,.modal{transition:none}}
+.well.meters{gap:0}
+.well.meters>.meter+.meter{border-left:1px solid rgba(255,255,255,.05)}
+td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:420px}
+tr.det td{background:var(--well2);border-top:1px dashed rgba(255,255,255,.08)}
+kbd{font:600 11px var(--mono);padding:1px 5px;border-radius:3px;background:var(--bezel3);box-shadow:inset 0 0 0 1px var(--groove),0 1px 0 #0b0d0f;color:var(--vfd2)}
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="rail">
-    <div class="brand"><div class="logo">M</div><div><b>MiniV Stack Home</b><small data-i18n="brandSub">Command Center · local-only</small></div></div>
-    <nav class="nav" id="nav">
-      <button class="on" data-action="nav" data-target="panel"><span class="ic">◉</span><span data-i18n="navPanel">Panel</span></button>
-      <button data-action="nav" data-target="router"><span class="ic">◈</span><span data-i18n="navRouter">Router & modelos</span></button>
-      <button data-action="nav" data-target="services"><span class="ic">⚙</span><span data-i18n="navServices">Servicios & lanes</span></button>
-      <button data-action="nav" data-target="guards"><span class="ic">⚠</span><span data-i18n="navGuards">Guardas</span></button>
-      <button data-action="nav" data-target="host"><span class="ic">▣</span><span data-i18n="navHost">Host & build</span></button>
-      <button data-action="nav" data-target="journal"><span class="ic">≣</span><span data-i18n="navJournal">Journal</span></button>
-      <button data-action="nav" data-target="docs"><span class="ic">❐</span><span data-i18n="navDocs">Runbooks</span></button>
-    </nav>
-    <div class="foot"><b>MiniV Stack Home v6</b><br><span data-i18n="footLive">Métricas live desde</span> <code>/api/status</code> · <span data-i18n="footLocal">solo 127.0.0.1</span></div>
-  </aside>
-  <main>
-    <div class="top">
-      <div>
-        <h1 data-i18n="title">Command Center</h1>
-        <div class="sub"><span data-i18n="subPoll">Actualiza cada</span> <b id="pollLabel">10 s</b> · <span data-i18n="subLast">última</span> <span id="lastUpdate" class="muted">—</span></div>
-      </div>
-      <div class="toolbar">
-        <span class="pill down" id="apiPill"><span class="dot"></span><span id="apiPillText">API</span></span>
-        <select class="sel" id="pollSel" aria-label="poll interval">
-          <option value="5">5 s</option><option value="10" selected>10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="0" data-i18n="pollPause">Pausa</option>
-        </select>
-        <button class="btn ghost" data-action="refresh" data-i18n="refresh">Actualizar</button>
-        <button class="btn ghost" data-action="lang" id="langBtn">EN</button>
-      </div>
+<!--
+THESIS: the Command Center is the front panel of the machine, not a SaaS dashboard: recessed display wells, engraved legends,
+  LED indicators and function keys. It refuses the category default (dark admin grid of KPI cards + neon glass) and puts
+  ALERTS before metrics, because the operator's question is "is my stack OK, and if not, what do I do?".
+OWN-WORLD: matte graphite bezel (#15181b) with machined grooves; recessed wells (#0a0c0e) holding mint-white VFD readouts;
+  seven-segment LED counters (lit #6ff59a, unlit segments faintly visible); segmented LED bar meters; green/amber/red LEDs
+  as the only saturated colors; uppercase letterspaced engraved legends (system sans) + monospace data; 6px radii; no blur, no gradients-as-decoration.
+STORY: in three seconds the operator reads LEDs (API · Router · Control), the alert list and four counters (Router, Models,
+  Decode, Prefill); meters and the trace show the body; one function key (or 1–7 on the keyboard) takes them to Router,
+  Servicios, Journal, Guardas & control, Host, Runbooks — with an attention LED when a view holds a problem.
+FIRST VIEWPORT: status strip (brand, LEDs, last update + next refresh, keys) → function-key column left → ALERTS well →
+  four readouts → meters + trace → models table. Primary action (Actualizar / view keys) sits top-right and left column.
+FORM: hardware front panel with LED matrix / seven-segment readouts, candidate 4 of the resonance-ordered grounded list
+  (btop · EICAS · phosphor instrument · front panel · rack bezel · Braun instrument · PCB silkscreen); seed key e9e4e305.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+<div class="panel">
+  <div class="status groove">
+    <div class="brand"><div class="mark" aria-hidden="true">MV</div><div><b>MINIV STACK HOME</b><small data-i18n="brandSub">Command Center · solo local</small></div></div>
+    <div class="leds">
+      <span class="ind"><span class="led" id="ledApi"></span><span id="ledApiText">API</span></span>
+      <span class="ind"><span class="led" id="ledRouter"></span><span data-i18n="kRouter">Router</span></span>
+      <span class="ind"><span class="led" id="ledControl"></span><span id="ledControlText">control</span></span>
+      <span class="ind"><span class="led" id="ledStack"></span><span id="ledStackText">stack</span></span>
     </div>
+    <div class="spacer"></div>
+    <div class="meta"><span><span data-i18n="subLast">última</span> <b id="lastUpdate">-</b></span><span id="nextIn">-</span></div>
+    <div class="keys">
+      <select class="sel" id="pollSel" aria-label="poll interval"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="0" data-i18n="pollPause">Pausa</option></select>
+      <button class="key" data-action="refresh"><span class="k">R</span><span data-i18n="refresh">Actualizar</span></button>
+      <button class="key" data-action="lang" id="langBtn">EN</button>
+    </div>
+  </div>
 
-    <section class="on stack" id="sec-panel">
-      <div class="grid kpis">
-        <div class="card kpi"><small data-i18n="kRouter">Router</small><div class="v" id="kRouter">—</div><div class="s" id="kRouterSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kModels">Modelos cargados</small><div class="v" id="kModels">—</div><div class="s" id="kModelsSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kDecode">Decode (tok/s)</small><div class="v" id="kDecode">—</div><div class="s" id="kDecodeSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kPrefill">Prefill (tok/s)</small><div class="v" id="kPrefill">—</div><div class="s" id="kPrefillSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kRam">RAM libre</small><div class="v" id="kRam">—</div><div class="s" id="kRamSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kGpu">GPU</small><div class="v" id="kGpu">—</div><div class="s" id="kGpuSub">—</div></div>
-        <div class="card kpi"><small>Load</small><div class="v" id="kLoad">—</div><div class="s" id="kLoadSub">—</div></div>
-        <div class="card kpi"><small data-i18n="kServices">Servicios</small><div class="v" id="kServices">—</div><div class="s" id="kServicesSub">—</div></div>
-      </div>
-      <div class="grid two">
-        <div class="card"><h2><span data-i18n="sparkTitle">Decode / Prefill</span><small><span data-i18n="sparkHint">últimas muestras · idle = sin solicitudes (los tok/s solo se mueven con tráfico)</span></small></h2>
-          <svg class="spark" id="spark" viewBox="0 0 600 72" preserveAspectRatio="none" aria-label="sparkline decode y prefill tok/s"></svg>
-          <div class="row"><span class="badge ok">decode</span><span class="badge warn">prefill</span><span class="dim" id="sparkMeta">—</span></div>
+  <div class="body">
+    <nav class="fkeys" id="nav" aria-label="views">
+      <div class="group" data-i18n="grpObserve">Observar</div>
+      <button class="key fkey on" data-action="nav" data-target="panel"><span class="num">1</span><span class="led" data-led="panel"></span><span class="lbl" data-i18n="navPanel">Panel</span></button>
+      <button class="key fkey" data-action="nav" data-target="router"><span class="num">2</span><span class="led" data-led="router"></span><span class="lbl" data-i18n="navRouter">Router & modelos</span></button>
+      <button class="key fkey" data-action="nav" data-target="services"><span class="num">3</span><span class="led" data-led="services"></span><span class="lbl" data-i18n="navServices">Servicios & lanes</span></button>
+      <button class="key fkey" data-action="nav" data-target="journal"><span class="num">4</span><span class="led" data-led="journal"></span><span class="lbl" data-i18n="navJournal">Journal</span></button>
+      <div class="group" data-i18n="grpAct">Actuar</div>
+      <button class="key fkey" data-action="nav" data-target="guards"><span class="num">5</span><span class="led" data-led="guards"></span><span class="lbl" data-i18n="navGuards">Guardas & control</span></button>
+      <div class="group" data-i18n="grpReference">Consultar</div>
+      <button class="key fkey" data-action="nav" data-target="host"><span class="num">6</span><span class="led" data-led="host"></span><span class="lbl" data-i18n="navHost">Host & build</span></button>
+      <button class="key fkey" data-action="nav" data-target="docs"><span class="num">7</span><span class="led" data-led="docs"></span><span class="lbl" data-i18n="navDocs">Runbooks</span></button>
+      <div class="side"><span data-i18n="footLive">Métricas live desde</span> <code>/api/status</code><br><span data-i18n="footLocal">solo 127.0.0.1 · sin CDN</span></div>
+    </nav>
+
+    <main class="display">
+      <section class="view" id="sec-panel" aria-labelledby="h-panel">
+        <div><h1 id="h-panel" data-i18n="title">Command Center</h1><p class="lead" data-i18n="leadPanel">Estado real del stack: LEDs, alertas y contadores en tres segundos. Idle es lo normal: los tok/s solo se mueven con tráfico.</p></div>
+        <div class="well alerts"><header><span data-i18n="alertsTitle">Alertas</span><small id="alertsCount"></small></header><div class="list" id="alertsList"></div></div>
+        <div class="readouts">
+          <div class="well readout"><div class="lg"><span data-i18n="kRouter">Router</span><span class="led" id="ledRouter2"></span></div><div class="word" id="kRouter">-</div><div class="sub" id="kRouterSub">-</div></div>
+          <div class="well readout"><div class="lg"><span data-i18n="kModels">Modelos cargados</span></div><svg class="seg" id="kModels" viewBox="0 0 120 50" preserveAspectRatio="xMinYMid meet" role="img" aria-label="modelos cargados"></svg><div class="sub" id="kModelsSub">-</div></div>
+          <div class="well readout"><div class="lg"><span data-i18n="kDecode">Decode</span><small>tok/s</small></div><svg class="seg" id="kDecode" viewBox="0 0 120 50" preserveAspectRatio="xMinYMid meet" role="img" aria-label="decode tokens por segundo"></svg><div class="sub" id="kDecodeSub">-</div></div>
+          <div class="well readout"><div class="lg"><span data-i18n="kPrefill">Prefill</span><small>tok/s</small></div><svg class="seg" id="kPrefill" viewBox="0 0 120 50" preserveAspectRatio="xMinYMid meet" role="img" aria-label="prefill tokens por segundo"></svg><div class="sub" id="kPrefillSub">-</div></div>
         </div>
-        <div class="card"><h2><span data-i18n="ctrlTitle">Acciones locales</span><small id="ctrlPill" class="badge idle">control OFF</small></h2>
-          <div class="panel">
-            <div class="row"><input class="inp" id="token" type="password" data-i18n-placeholder="tokenPh" placeholder="Token admin (X-Miniv-Token)" autocomplete="off" style="min-width:260px;flex:1"><button class="btn xs" data-action="token-save" data-i18n="tokenSave">Guardar</button><button class="btn xs ghost" data-action="token-clear" data-i18n="tokenClear">Borrar</button></div>
-            <div class="row">
-              <button class="btn warn" data-action="restart-router" data-i18n="restartRouter">Reiniciar router (fail-closed)</button>
-              <button class="btn" data-action="smoke" data-i18n="smoke">Ejecutar smoke</button>
-            </div>
-            <div class="note" id="ctrlNote"></div>
-            <pre class="out" id="ctrlOut" hidden></pre>
-          </div>
+        <div class="well meters">
+          <div class="meter"><div class="top"><span data-i18n="kRam">RAM libre</span><b id="mRamV">-</b></div><div class="bars" id="mRam" aria-hidden="true"></div><div class="sub" id="mRamSub">-</div></div>
+          <div class="meter"><div class="top"><span data-i18n="kGpu">VRAM</span><b id="mGpuV">-</b></div><div class="bars" id="mGpu" aria-hidden="true"></div><div class="sub" id="mGpuSub">-</div></div>
+          <div class="meter"><div class="top"><span>Load</span><b id="mLoadV">-</b></div><div class="bars" id="mLoad" aria-hidden="true"></div><div class="sub" id="mLoadSub">-</div></div>
+          <div class="meter"><div class="top"><span data-i18n="kServices">Servicios</span><b id="mSvcV">-</b></div><div class="bars" id="mSvc" aria-hidden="true"></div><div class="sub" id="mSvcSub">-</div></div>
         </div>
-      </div>
-      <div class="card"><h2><span data-i18n="modelsTitle">Modelos (live)</span><small data-i18n="modelsHint">métricas del router: /slots y /metrics por modelo</small></h2>
-        <div style="overflow:auto"><table id="modelsTable"><thead><tr><th data-i18n="cModel">Modelo</th><th data-i18n="cStatus">Estado</th><th>ctx</th><th data-i18n="cDecode">Decode</th><th data-i18n="cPrefill">Prefill</th><th>spec</th><th data-i18n="cReq">Slots</th><th data-i18n="cTotal">Tokens gen.</th></tr></thead><tbody></tbody></table></div>
-      </div>
-    </section>
+        <div class="well trace"><header><span data-i18n="sparkTitle">Traza · decode / prefill</span><small id="sparkMeta">-</small></header><div class="pad" style="padding-bottom:0"><svg id="spark" viewBox="0 0 800 170" preserveAspectRatio="none" role="img" aria-label="historial decode y prefill tok/s"></svg></div><div class="lgrow"><span><span class="sw" style="background:#6ff59a"></span>decode tok/s</span><span><span class="sw" style="background:#fbbf24"></span>prefill tok/s</span><span class="dim" id="sparkNote"></span></div></div>
+        <div class="well"><header><span data-i18n="modelsTitle">Modelos (live)</span><small data-i18n="modelsHint">métricas del router: /slots y /metrics por modelo · pulsa una fila para ver el detalle</small></header><div class="tw"><table id="modelsTable"><thead><tr><th data-i18n="cModel">Modelo</th><th data-i18n="cStatus">Estado</th><th>ctx</th><th data-i18n="cDecode">Decode</th><th data-i18n="cPrefill">Prefill</th><th>spec</th><th data-i18n="cReq">Slots</th><th data-i18n="cTotal">Tokens gen.</th><th></th></tr></thead><tbody></tbody></table></div></div>
+      </section>
 
-    <section class="stack" id="sec-router">
-      <div class="card"><h2><span data-i18n="routerInfo">Router</span><small id="routerUrl"></small></h2><div class="kv" id="routerKv"></div></div>
-      <div class="card"><h2><span data-i18n="presetsTitle">Presets (router/miniv-router-models.ini)</span><small data-i18n="presetsHint">sin rutas absolutas</small></h2>
-        <div style="overflow:auto"><table id="presetsTable"><thead><tr><th>preset</th><th>alias</th><th>model</th><th>ctx</th><th>K / V</th><th>spec</th><th>reasoning</th><th>gpu layers</th></tr></thead><tbody></tbody></table></div>
-      </div>
-      <div class="card"><h2><span data-i18n="propsTitle">Router props</span></h2><pre class="out" id="propsOut"></pre></div>
-    </section>
+      <section class="view" id="sec-router" hidden aria-labelledby="h-router">
+        <div><h1 id="h-router" data-i18n="navRouter">Router & modelos</h1><p class="lead" data-i18n="leadRouter">Un solo llama-server, un alias por modelo: los clientes cambian de modelo sin reiniciar nada.</p></div>
+        <div class="well"><header><span data-i18n="routerInfo">Router</span><small class="mono" id="routerUrl"></small></header><div class="kv" id="routerKv"></div></div>
+        <div class="well"><header><span data-i18n="modelsTitle">Modelos (live)</span><small data-i18n="modelsHint">métricas del router: /slots y /metrics por modelo · pulsa una fila para ver el detalle</small></header><div class="tw"><table id="modelsTable2"><thead><tr><th data-i18n="cModel">Modelo</th><th data-i18n="cStatus">Estado</th><th>ctx</th><th data-i18n="cDecode">Decode</th><th data-i18n="cPrefill">Prefill</th><th>spec</th><th data-i18n="cReq">Slots</th><th data-i18n="cTotal">Tokens gen.</th><th></th></tr></thead><tbody></tbody></table></div></div>
+        <div class="well"><header><span data-i18n="presetsTitle">Presets (router/miniv-router-models.ini)</span><small data-i18n="presetsHint">sin rutas absolutas</small></header><div class="tw"><table id="presetsTable"><thead><tr><th>preset</th><th>alias</th><th>model</th><th>ctx</th><th>K / V</th><th>spec</th><th>reasoning</th><th>gpu layers</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="well"><details><summary data-i18n="propsTitle">Router props</summary><div class="pad"><pre class="out" id="propsOut"></pre></div></details></div>
+      </section>
 
-    <section class="stack" id="sec-services">
-      <div class="card"><h2><span data-i18n="servicesTitle">Unidades systemd --user</span><small data-i18n="servicesHint">lanes: acciones disponibles solo con control ON</small></h2>
-        <div style="overflow:auto"><table id="servicesTable"><thead><tr><th>unidad</th><th data-i18n="cStatus">Estado</th><th data-i18n="cRestarts">Reinicios</th><th data-i18n="cSince">Desde</th><th>probe</th><th></th></tr></thead><tbody></tbody></table></div>
-      </div>
-      <div class="grid two">
-        <div class="card"><h2><span data-i18n="timersTitle">Timers</span></h2><pre class="out" id="timersOut"></pre></div>
-        <div class="card"><h2><span data-i18n="failedTitle">Unidades en failed</span></h2><pre class="out" id="failedOut"></pre></div>
-      </div>
-    </section>
+      <section class="view" id="sec-services" hidden aria-labelledby="h-services">
+        <div><h1 id="h-services" data-i18n="navServices">Servicios & lanes</h1><p class="lead" data-i18n="leadServices">Unidades systemd --user del stack. Las acciones de lanes solo aparecen con control ON.</p></div>
+        <div class="well"><header><span data-i18n="servicesTitle">Unidades systemd --user</span><small id="svcSummary"></small></header><div class="tw"><table id="servicesTable"><thead><tr><th>unidad</th><th data-i18n="cStatus">Estado</th><th data-i18n="cRestarts">Reinicios</th><th data-i18n="cSince">Desde</th><th>probe</th><th></th></tr></thead><tbody></tbody></table></div></div>
+        <div class="meters" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+          <div class="well"><header><span data-i18n="timersTitle">Timers</span></header><pre class="out" id="timersOut"></pre></div>
+          <div class="well"><header><span data-i18n="failedTitle">Unidades en failed</span><small data-i18n="failedHint">stack · ajenas al stack (host)</small></header><pre class="out" id="failedOut"></pre></div>
+        </div>
+      </section>
 
-    <section class="stack" id="sec-guards">
-      <div class="card"><h2><span data-i18n="guardsTitle">Guardas de reinicio del router</span><small id="guardsPill" class="badge idle">—</small></h2>
-        <div class="guards" id="guardsList"></div>
-        <div class="note" data-i18n="guardsNote">El restart desde el panel se rechaza (HTTP 409) si hay lock de mantenimiento, lease del selector o un slot procesando. Dos chequeos idle consecutivos antes de actuar. Nunca reinicies con tráfico activo.</div>
-      </div>
-    </section>
+      <section class="view" id="sec-journal" hidden aria-labelledby="h-journal">
+        <div><h1 id="h-journal" data-i18n="navJournal">Journal</h1><p class="lead" data-i18n="journalHint">Solo unidades miniv-*, wiki-llm y local-librarian-mcp · máx 300 líneas · acotado por la API.</p></div>
+        <div class="well"><header><span data-i18n="journalTitle">Journal acotado</span><div class="keys"><select class="sel" id="journalUnit"></select><select class="sel" id="journalN"><option>50</option><option selected>100</option><option>200</option><option>300</option></select><button class="key solid xs" data-action="journal" data-i18n="journalLoad">Cargar</button><button class="key xs" data-action="copy" data-i18n="copy">Copiar</button></div></header><pre class="out" id="journalOut"></pre></div>
+      </section>
 
-    <section class="stack" id="sec-host">
-      <div class="card"><h2><span data-i18n="hostTitle">Host</span></h2><div class="kv" id="hostKv"></div></div>
-      <div class="card"><h2><span data-i18n="buildTitle">Build instalado</span><small data-i18n="buildHint">state/build-info.json escrito por el installer</small></h2><div class="kv" id="buildKv"></div><pre class="out" id="buildOut" hidden></pre></div>
-    </section>
+      <section class="view" id="sec-guards" hidden aria-labelledby="h-guards">
+        <div><h1 id="h-guards" data-i18n="navGuards">Guardas & control</h1><p class="lead" data-i18n="guardsNote">El restart desde el panel se rechaza (HTTP 409) si hay lock de mantenimiento, lease del selector o un slot procesando. Dos chequeos idle consecutivos antes de actuar. Nunca reinicies con tráfico activo.</p></div>
+        <div class="well"><header><span data-i18n="guardsTitle">Guardas de reinicio del router</span><span class="st" id="guardsPill"><span class="led"></span><span>-</span></span></header><div class="guards" id="guardsList"></div></div>
+        <div class="well" id="ctrlOff"><header><span data-i18n="controlOffTitle">Modo solo lectura</span><span class="st"><span class="led"></span><span data-i18n="ctrlOff">control OFF</span></span></header><div class="plate"><div class="note" data-i18n="controlOffText">Control desactivado: el panel no puede reiniciar nada ni ejecutar smoke. Así se instala por defecto.</div><details><summary data-i18n="howTo">Cómo habilitarlo</summary><div class="pad"><div class="note" id="ctrlHow"></div></div></details></div></div>
+        <div class="well" id="ctrlOn" hidden><header><span data-i18n="ctrlTitle">Acciones locales</span><span class="st" id="ctrlPill"><span class="led"></span><span>-</span></span></header><div class="plate">
+          <div class="row"><input class="inp" id="token" type="password" data-i18n-placeholder="tokenPh" placeholder="Token admin (X-Miniv-Token)" autocomplete="off" style="min-width:240px;flex:1"><button class="key xs" data-action="token-save" data-i18n="tokenSave">Guardar</button><button class="key xs" data-action="token-clear" data-i18n="tokenClear">Borrar</button></div>
+          <div class="row"><button class="key danger" data-action="restart-router"><span class="led"></span><span data-i18n="restartRouter">Reiniciar router (fail-closed)</span></button><button class="key" data-action="smoke" data-i18n="smoke">Ejecutar smoke</button></div>
+          <div class="note" id="ctrlNote"></div><pre class="out" id="ctrlOut" hidden></pre>
+        </div></div>
+      </section>
 
-    <section class="stack" id="sec-journal">
-      <div class="card"><h2><span data-i18n="journalTitle">Journal acotado</span><small data-i18n="journalHint">solo unidades miniv-*, wiki-llm, local-librarian-mcp · máx 300 líneas</small></h2>
-        <div class="row"><select class="sel" id="journalUnit"></select><select class="sel" id="journalN"><option>50</option><option selected>100</option><option>200</option><option>300</option></select><button class="btn primary" data-action="journal" data-i18n="journalLoad">Cargar</button></div>
-        <pre class="out" id="journalOut"></pre>
-      </div>
-    </section>
+      <section class="view" id="sec-host" hidden aria-labelledby="h-host">
+        <div><h1 id="h-host" data-i18n="navHost">Host & build</h1><p class="lead" data-i18n="leadHost">La máquina donde corre el stack y el build instalado por el installer.</p></div>
+        <div class="well"><header><span data-i18n="hostTitle">Host</span><small id="hostSummary"></small></header><div class="kv" id="hostKv"></div></div>
+        <div class="well meters" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+          <div class="meter"><div class="top"><span data-i18n="kRam">RAM libre</span><b id="mRamV2">-</b></div><div class="bars" id="mRam2" aria-hidden="true"></div><div class="sub" id="mRamSub2">-</div></div>
+          <div class="meter"><div class="top"><span data-i18n="kDisk">Disco (prefix)</span><b id="mDiskV">-</b></div><div class="bars" id="mDisk" aria-hidden="true"></div><div class="sub" id="mDiskSub">-</div></div>
+          <div class="meter"><div class="top"><span data-i18n="kGpu">VRAM</span><b id="mGpuV2">-</b></div><div class="bars" id="mGpu2" aria-hidden="true"></div><div class="sub" id="mGpuSub2">-</div></div>
+        </div>
+        <div class="well"><header><span data-i18n="buildTitle">Build instalado</span><small data-i18n="buildHint">state/build-info.json escrito por el installer</small></header><div class="kv" id="buildKv"></div><details><summary data-i18n="buildRaw">build-info.json</summary><div class="pad"><pre class="out" id="buildOut"></pre></div></details></div>
+      </section>
 
-    <section class="stack" id="sec-docs">
-      <div class="card"><h2><span data-i18n="docsTitle">Runbooks y documentos</span><small data-i18n="docsHint">docs/*.md del prefix</small></h2><div class="docs" id="docsList"></div></div>
-    </section>
-  </main>
+      <section class="view" id="sec-docs" hidden aria-labelledby="h-docs">
+        <div><h1 id="h-docs" data-i18n="navDocs">Runbooks</h1><p class="lead" data-i18n="docsHint">docs/*.md del prefix, servidos por la API local.</p></div>
+        <div class="well"><header><span data-i18n="docsTitle">Runbooks y documentos</span></header><div class="docs" id="docsList"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="fbar groove" style="border-bottom:0;border-top:1px solid var(--groove);box-shadow:0 -1px 0 var(--groove2)"><span><kbd>1</kbd>–<kbd>7</kbd> <span data-i18n="fbarViews">vistas</span></span><span><kbd>R</kbd> <span data-i18n="refresh">Actualizar</span></span><span><kbd>Esc</kbd> <span data-i18n="fbarEsc">cerrar</span></span><span class="spacer"></span><span data-i18n="footVersion">MiniV Stack Home v7 · Health API local · sin CDN</span></div>
 </div>
-<div class="modal" id="modal"><div class="box"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="hr"></div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-action="modal-close" data-i18n="close">Cerrar</button><button class="btn danger" id="modalConfirm" data-action="confirm" data-i18n="confirm">Confirmar</button></div></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box"><header><h2 id="modalTitle"></h2><button class="key xs" data-action="modal-close" aria-label="Cerrar">Esc</button></header><div class="body" id="modalBody"></div><footer><button class="key" data-action="modal-close" data-i18n="close">Cerrar</button><button class="key danger" id="modalConfirm" data-action="confirm" data-i18n="confirm">Confirmar</button></footer></div></div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
 (function(){
   var T={
-    es:{brandSub:'Command Center · local-only',navPanel:'Panel',navRouter:'Router & modelos',navServices:'Servicios & lanes',navGuards:'Guardas',navHost:'Host & build',navJournal:'Journal',navDocs:'Runbooks',footLive:'Métricas live desde',footLocal:'solo 127.0.0.1',title:'Command Center',subPoll:'Actualiza cada',subLast:'última',pollPause:'Pausa',refresh:'Actualizar',
-      kRouter:'Router',kModels:'Modelos cargados',kDecode:'Decode (tok/s)',kPrefill:'Prefill (tok/s)',kRam:'RAM libre',kGpu:'GPU',kServices:'Servicios',
-      sparkTitle:'Decode / Prefill',sparkHint:'últimas muestras · idle = sin solicitudes (los tok/s solo se mueven con tráfico)',ctrlTitle:'Acciones locales',tokenPh:'Token admin (X-Miniv-Token)',tokenSave:'Guardar',tokenClear:'Borrar',restartRouter:'Reiniciar router (fail-closed)',smoke:'Ejecutar smoke',
-      hostFailedFmt:'otros fallos del host: {n}',
-      modelsTitle:'Modelos (live)',modelsHint:'métricas del router: /slots y /metrics por modelo',cModel:'Modelo',cStatus:'Estado',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',
+    es:{brandSub:'Command Center · solo local',grpObserve:'Observar',grpAct:'Actuar',grpReference:'Consultar',navPanel:'Panel',navRouter:'Router & modelos',navServices:'Servicios & lanes',navJournal:'Journal',navGuards:'Guardas & control',navHost:'Host & build',navDocs:'Runbooks',footLive:'Métricas live desde',footLocal:'solo 127.0.0.1 · sin CDN',footVersion:'MiniV Stack Home v7 · Health API local · sin CDN',fbarViews:'vistas',fbarEsc:'cerrar',
+      title:'Command Center',leadPanel:'Estado real del stack: LEDs, alertas y contadores en tres segundos. Idle es lo normal: los tok/s solo se mueven con tráfico.',leadRouter:'Un solo llama-server, un alias por modelo: los clientes cambian de modelo sin reiniciar nada.',leadServices:'Unidades systemd --user del stack. Las acciones de lanes solo aparecen con control ON.',leadHost:'La máquina donde corre el stack y el build instalado por el installer.',
+      subPoll:'Actualiza cada',subLast:'última',nextInFmt:'próxima en {s} s',paused:'pausa',pollPause:'Pausa',refresh:'Actualizar',
+      kRouter:'Router',kModels:'Modelos cargados',kDecode:'Decode',kPrefill:'Prefill',kRam:'RAM libre',kGpu:'VRAM',kDisk:'Disco (prefix)',kServices:'Servicios',
+      alertsTitle:'Alertas',noAlerts:'Sin alertas · stack OK',alertsCountFmt:'{n} activas',unitFailedFmt:'{u} en failed',hostUnitFailedFmt:'{u} en failed (host, ajeno al stack)',restartBlocked:'Restart del router bloqueado por guardas',routerDown:'Router DOWN',viewServices:'Ver servicios',viewGuards:'Ver guardas',viewPanel:'Ver panel',
+      sparkTitle:'Traza · decode / prefill',sparkHint:'últimas 60 muestras · idle = sin solicitudes (los tok/s solo se mueven con tráfico)',sparkNoteFmt:'ventana: {n} muestras × {p} s',sparkEmpty:'sin tráfico · esperando muestras (≥2)',
+      modelsTitle:'Modelos (live)',modelsHint:'métricas del router: /slots y /metrics por modelo · pulsa una fila para ver el detalle',cModel:'Modelo',cStatus:'Estado',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',detail:'detalle',hideDetail:'ocultar',
       routerInfo:'Router',presetsTitle:'Presets (router/miniv-router-models.ini)',presetsHint:'sin rutas absolutas',propsTitle:'Router props',
-      servicesTitle:'Unidades systemd --user',servicesHint:'lanes: acciones disponibles solo con control ON',cRestarts:'Reinicios',cSince:'Desde',timersTitle:'Timers',failedTitle:'Unidades en failed',
+      servicesTitle:'Unidades systemd --user',svcSummaryFmt:'activas {a} · failed {f} · host {h}',cRestarts:'Reinicios',cSince:'Desde',timersTitle:'Timers',failedTitle:'Unidades en failed',failedHint:'stack · ajenas al stack (host)',
       guardsTitle:'Guardas de reinicio del router',guardsNote:'El restart desde el panel se rechaza (HTTP 409) si hay lock de mantenimiento, lease del selector o un slot procesando. Dos chequeos idle consecutivos antes de actuar. Nunca reinicies con tráfico activo.',
-      hostTitle:'Host',buildTitle:'Build instalado',buildHint:'state/build-info.json escrito por el installer',
-      journalTitle:'Journal acotado',journalHint:'solo unidades miniv-*, wiki-llm, local-librarian-mcp · máx 300 líneas',journalLoad:'Cargar',
-      docsTitle:'Runbooks y documentos',docsHint:'docs/*.md del prefix',close:'Cerrar',confirm:'Confirmar',
-      apiDown:'API DOWN',apiOk:'API OK · LIVE',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'sin token',
-      idle:'idle',samples:'muestras',sampleOne:'muestra',loadedFmt:'{n} de {t} presets',modelsNoPresets:'{n} cargados · sin presets',ramFmt:'de {t} GB',diskFmt:'disco {f}/{t} GB libres',gpuBusy:'busy {p}% · VRAM {u}/{t} MB',gpuIdle:'idle {p}% · VRAM {u}/{t} MB',gpuNone:'sin GPU detectada',loadFmt:'{l} · {c} CPUs · up {u}',sparkEmpty:'sin tráfico · esperando muestras (≥2)',routerRemote:'systemd {a} en este host · health ok',
-      svcFmt:'activas: {a} · failed: {f}',restartConfirm:'Reiniciar miniv-router.service ahora?\n\nSe aplican las guardas (lock, lease, slots idle ×2). No lo hagas con tráfico activo.',smokeConfirm:'Ejecutar bin/miniv-router-smoke? Hace una inferencia real contra el router (carga si hace falta).',busy:'Ejecutando…',done:'Listo',failed:'Falló',
-      ctrlHow:'Control desactivado. Para habilitarlo crea el drop-in:\n',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nluego: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
+      controlOffTitle:'Modo solo lectura',controlOffText:'Control desactivado: el panel no puede reiniciar nada ni ejecutar smoke. Así se instala por defecto.',howTo:'Cómo habilitarlo',ctrlTitle:'Acciones locales',tokenPh:'Token admin (X-Miniv-Token)',tokenSave:'Guardar',tokenClear:'Borrar',restartRouter:'Reiniciar router (fail-closed)',smoke:'Ejecutar smoke',
+      journalTitle:'Journal acotado',journalHint:'Solo unidades miniv-*, wiki-llm y local-librarian-mcp · máx 300 líneas · acotado por la API.',journalLoad:'Cargar',journalEmpty:'Selecciona una unidad y pulsa Cargar.',copy:'Copiar',copied:'Copiado al portapapeles',copyFail:'No se pudo copiar',
+      hostTitle:'Host',hostSummaryFmt:'{os} · {c} CPUs · up {u}',buildTitle:'Build instalado',buildHint:'state/build-info.json escrito por el installer',buildRaw:'build-info.json',
+      docsTitle:'Runbooks y documentos',docsHint:'docs/*.md del prefix, servidos por la API local.',close:'Cerrar',confirm:'Confirmar',
+      apiDown:'API DOWN',apiOk:'API OK',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'sin token',stackOk:'stack OK',stackDegraded:'stack degradado',stackDown:'stack DOWN',
+      idle:'IDLE',samples:'muestras',sampleOne:'muestra',loadedFmt:'{n} de {t} presets',modelsNoPresets:'{n} cargados · sin presets',ramFmt:'de {t} GB',diskFmt:'{f}/{t} GB libres',gpuBusy:'busy {p}% · {u}/{t} MB',gpuIdle:'idle {p}% · {u}/{t} MB',gpuNone:'sin GPU detectada',loadFmt:'{l} · {c} CPUs · up {u}',routerRemote:'systemd {a} en este host · health ok',routerUnitDown:'systemd {a} · health DOWN',
+      busySlotFmt:'{n} slot(s) procesando',svcFmt:'activas: {a} · failed: {f}',hostFailedFmt:'otros fallos del host: {n}',restartConfirm:'Reiniciar miniv-router.service ahora?\n\nSe aplican las guardas (lock, lease, slots idle ×2). No lo hagas con tráfico activo.',smokeConfirm:'Ejecutar bin/miniv-router-smoke? Hace una inferencia real contra el router (carga si hace falta).',busy:'Ejecutando…',done:'Listo',failed:'Falló',
+      ctrlHow:'Control desactivado. Para habilitarlo crea el drop-in:',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nluego: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
       ctrlOnNote:'Control ON: las acciones usan el token guardado (localStorage, solo este navegador). Guardas activas.',ctrlTokenHow:'Control ON pero falta el token. Pégalo arriba (cat <prefix>/state/admin.token).',
       lock:'Lock de mantenimiento',lockSub:'~/.cache/miniv-router-maintenance.lock',lease:'Lease del selector',leaseSub:'/run/user/<uid>/pi-dev-selector-lease',busySlot:'Slot procesando',busySlotSub:'/slots de los modelos cargados',safe:'Restart seguro',notSafe:'Restart bloqueado',
-      present:'PRESENTE',absent:'ausente',clear:'libre',open:'OCUPADO',since:'desde',unknown:'desconocido',empty:'(vacío)',docsEmpty:'Sin documentos instalados (prefix/docs/*.md).',docsLoadErr:'No se pudo cargar el documento',
+      present:'PRESENTE',absent:'ausente',clear:'libre',open:'OCUPADO',unknown:'desconocido',empty:'(vacío)',docsEmpty:'Sin documentos instalados (prefix/docs/*.md).',docsLoadErr:'No se pudo cargar el documento',
       confirmTitle:'Confirmar acción',tokSaved:'Token guardado',tokCleared:'Token borrado',laneStart:'start',laneStop:'stop',laneRestart:'restart',actionOk:'Acción ejecutada',actionFail:'La acción falló',refused:'Rechazado (fail-closed)',needCtrl:'Habilita el control y guarda el token primero',
-      presetsEmpty:'(el router no expone presets: ¿está cargado miniv-router-models.ini?)',loading:'Cargando…',view:'ver',load:'cargar',journalEmpty:'Selecciona una unidad y pulsa Cargar.'},
-    en:{brandSub:'Command Center · local-only',navPanel:'Panel',navRouter:'Router & models',navServices:'Services & lanes',navGuards:'Guards',navHost:'Host & build',navJournal:'Journal',navDocs:'Runbooks',footLive:'Live metrics from',footLocal:'127.0.0.1 only',title:'Command Center',subPoll:'Refreshes every',subLast:'last',pollPause:'Pause',refresh:'Refresh',
-      kRouter:'Router',kModels:'Models loaded',kDecode:'Decode (tok/s)',kPrefill:'Prefill (tok/s)',kRam:'RAM free',kGpu:'GPU',kServices:'Services',
-      sparkTitle:'Decode / Prefill',sparkHint:'recent samples · idle = no requests (tok/s only move with traffic)',ctrlTitle:'Local actions',tokenPh:'Admin token (X-Miniv-Token)',tokenSave:'Save',tokenClear:'Clear',restartRouter:'Restart router (fail-closed)',smoke:'Run smoke',
-      hostFailedFmt:'host: {n} failed (not this stack)',
-      modelsTitle:'Models (live)',modelsHint:'router metrics: /slots and /metrics per model',cModel:'Model',cStatus:'Status',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',
+      presetsEmpty:'(el router no expone presets: ¿está cargado miniv-router-models.ini?)',loading:'Cargando…',view:'ver',load:'cargar'},
+    en:{brandSub:'Command Center · local-only',grpObserve:'Observe',grpAct:'Act',grpReference:'Reference',navPanel:'Panel',navRouter:'Router & models',navServices:'Services & lanes',navJournal:'Journal',navGuards:'Guards & control',navHost:'Host & build',navDocs:'Runbooks',footLive:'Live metrics from',footLocal:'127.0.0.1 only · no CDN',footVersion:'MiniV Stack Home v7 · local Health API · no CDN',fbarViews:'views',fbarEsc:'close',
+      title:'Command Center',leadPanel:'Real state of the stack: LEDs, alerts and counters in three seconds. Idle is normal: tok/s only move with traffic.',leadRouter:'One llama-server, one alias per model: clients switch models without restarting anything.',leadServices:'systemd --user units of the stack. Lane actions appear only with control ON.',leadHost:'The machine running the stack and the build written by the installer.',
+      subPoll:'Refreshes every',subLast:'last',nextInFmt:'next in {s} s',paused:'paused',pollPause:'Pause',refresh:'Refresh',
+      kRouter:'Router',kModels:'Models loaded',kDecode:'Decode',kPrefill:'Prefill',kRam:'RAM free',kGpu:'VRAM',kDisk:'Disk (prefix)',kServices:'Services',
+      alertsTitle:'Alerts',noAlerts:'No alerts · stack OK',alertsCountFmt:'{n} active',unitFailedFmt:'{u} failed',hostUnitFailedFmt:'{u} failed (host, not this stack)',restartBlocked:'Router restart blocked by guards',routerDown:'Router DOWN',viewServices:'View services',viewGuards:'View guards',viewPanel:'View panel',
+      sparkTitle:'Trace · decode / prefill',sparkHint:'last 60 samples · idle = no requests (tok/s only move with traffic)',sparkNoteFmt:'window: {n} samples × {p} s',sparkEmpty:'no traffic · waiting for samples (≥2)',
+      modelsTitle:'Models (live)',modelsHint:'router metrics: /slots and /metrics per model · press a row for details',cModel:'Model',cStatus:'Status',cDecode:'Decode',cPrefill:'Prefill',cReq:'Slots',cTotal:'Tokens gen.',detail:'detail',hideDetail:'hide',
       routerInfo:'Router',presetsTitle:'Presets (router/miniv-router-models.ini)',presetsHint:'no absolute paths',propsTitle:'Router props',
-      servicesTitle:'systemd --user units',servicesHint:'lanes: actions available only with control ON',cRestarts:'Restarts',cSince:'Since',timersTitle:'Timers',failedTitle:'Failed units',
+      servicesTitle:'systemd --user units',svcSummaryFmt:'active {a} · failed {f} · host {h}',cRestarts:'Restarts',cSince:'Since',timersTitle:'Timers',failedTitle:'Failed units',failedHint:'stack · not this stack (host)',
       guardsTitle:'Router restart guards',guardsNote:'Restart from this panel is refused (HTTP 409) with a maintenance lock, selector lease or a processing slot. Two consecutive idle checks before acting. Never restart with live traffic.',
-      hostTitle:'Host',buildTitle:'Installed build',buildHint:'state/build-info.json written by the installer',
-      journalTitle:'Bounded journal',journalHint:'only miniv-*, wiki-llm, local-librarian-mcp units · max 300 lines',journalLoad:'Load',
-      docsTitle:'Runbooks & documents',docsHint:'docs/*.md from the prefix',close:'Close',confirm:'Confirm',
-      apiDown:'API DOWN',apiOk:'API OK · LIVE',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'no token',
-      idle:'idle',samples:'samples',sampleOne:'sample',loadedFmt:'{n} of {t} presets',modelsNoPresets:'{n} loaded · no presets',ramFmt:'of {t} GB',diskFmt:'disk {f}/{t} GB free',gpuBusy:'busy {p}% · VRAM {u}/{t} MB',gpuIdle:'idle {p}% · VRAM {u}/{t} MB',gpuNone:'no GPU detected',loadFmt:'{l} · {c} CPUs · up {u}',sparkEmpty:'no traffic · waiting for samples (≥2)',routerRemote:'systemd {a} on this host · health ok',
-      svcFmt:'active: {a} · failed: {f}',restartConfirm:'Restart miniv-router.service now?\n\nGuards apply (lock, lease, idle slots ×2). Do not do this with live traffic.',smokeConfirm:'Run bin/miniv-router-smoke? It performs a real inference against the router (loads if needed).',busy:'Running…',done:'Done',failed:'Failed',
-      ctrlHow:'Control is disabled. To enable it create the drop-in:\n',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nthen: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
+      controlOffTitle:'Read-only mode',controlOffText:'Control is disabled: the panel cannot restart anything or run smoke. This is how it installs by default.',howTo:'How to enable it',ctrlTitle:'Local actions',tokenPh:'Admin token (X-Miniv-Token)',tokenSave:'Save',tokenClear:'Clear',restartRouter:'Restart router (fail-closed)',smoke:'Run smoke',
+      journalTitle:'Bounded journal',journalHint:'Only miniv-*, wiki-llm and local-librarian-mcp units · max 300 lines · bounded by the API.',journalLoad:'Load',journalEmpty:'Select a unit and press Load.',copy:'Copy',copied:'Copied to clipboard',copyFail:'Could not copy',
+      hostTitle:'Host',hostSummaryFmt:'{os} · {c} CPUs · up {u}',buildTitle:'Installed build',buildHint:'state/build-info.json written by the installer',buildRaw:'build-info.json',
+      docsTitle:'Runbooks & documents',docsHint:'docs/*.md from the prefix, served by the local API.',close:'Close',confirm:'Confirm',
+      apiDown:'API DOWN',apiOk:'API OK',ctrlOn:'control ON',ctrlOff:'control OFF',ctrlTokenMissing:'no token',stackOk:'stack OK',stackDegraded:'stack degraded',stackDown:'stack DOWN',
+      idle:'IDLE',samples:'samples',sampleOne:'sample',loadedFmt:'{n} of {t} presets',modelsNoPresets:'{n} loaded · no presets',ramFmt:'of {t} GB',diskFmt:'{f}/{t} GB free',gpuBusy:'busy {p}% · {u}/{t} MB',gpuIdle:'idle {p}% · {u}/{t} MB',gpuNone:'no GPU detected',loadFmt:'{l} · {c} CPUs · up {u}',routerRemote:'systemd {a} on this host · health ok',routerUnitDown:'systemd {a} · health DOWN',
+      busySlotFmt:'{n} slot(s) processing',svcFmt:'active: {a} · failed: {f}',hostFailedFmt:'other host failures: {n}',restartConfirm:'Restart miniv-router.service now?\n\nGuards apply (lock, lease, idle slots ×2). Do not do this with live traffic.',smokeConfirm:'Run bin/miniv-router-smoke? It performs a real inference against the router (loads if needed).',busy:'Running…',done:'Done',failed:'Failed',
+      ctrlHow:'Control is disabled. To enable it create the drop-in:',ctrlHowCode:'~/.config/systemd/user/miniv-health-api.service.d/control.conf\n[Service]\nEnvironment=MINIV_STACK_ALLOW_CONTROL=1\n\nthen: systemctl --user daemon-reload && systemctl --user restart miniv-health-api.service\nToken: cat <prefix>/state/admin.token',
       ctrlOnNote:'Control ON: actions use the saved token (localStorage, this browser only). Guards are active.',ctrlTokenHow:'Control ON but the token is missing. Paste it above (cat <prefix>/state/admin.token).',
       lock:'Maintenance lock',lockSub:'~/.cache/miniv-router-maintenance.lock',lease:'Selector lease',leaseSub:'/run/user/<uid>/pi-dev-selector-lease',busySlot:'Processing slot',busySlotSub:'/slots of loaded models',safe:'Restart safe',notSafe:'Restart blocked',
-      present:'PRESENT',absent:'absent',clear:'clear',open:'BUSY',since:'since',unknown:'unknown',empty:'(empty)',docsEmpty:'No documents installed (prefix/docs/*.md).',docsLoadErr:'Could not load the document',
+      present:'PRESENT',absent:'absent',clear:'clear',open:'BUSY',unknown:'unknown',empty:'(empty)',docsEmpty:'No documents installed (prefix/docs/*.md).',docsLoadErr:'Could not load the document',
       confirmTitle:'Confirm action',tokSaved:'Token saved',tokCleared:'Token cleared',laneStart:'start',laneStop:'stop',laneRestart:'restart',actionOk:'Action executed',actionFail:'Action failed',refused:'Refused (fail-closed)',needCtrl:'Enable control and save the token first',
-      presetsEmpty:'(router exposes no presets: is miniv-router-models.ini loaded?)',loading:'Loading…',view:'view',load:'load',journalEmpty:'Select a unit and press Load.'}
+      presetsEmpty:'(router exposes no presets: is miniv-router-models.ini loaded?)',loading:'Loading…',view:'view',load:'load'}
   };
   var lang=localStorage.getItem('miniv.lang')||'es';
   function t(k){var d=T[lang]||T.es;return d[k]!==undefined?d[k]:(T.es[k]!==undefined?T.es[k]:k);}
-  function fmt(s,o){return String(s).replace(/\{(\w+)\}/g,function(_,k){return o[k]!==undefined&&o[k]!==null?o[k]:'—';});}
+  function fmt(s,o){return String(s).replace(/\{(\w+)\}/g,function(_,k){return o[k]!==undefined&&o[k]!==null?o[k]:'-';});}
   // esc() escapes every dynamic value interpolated into innerHTML below (status JSON from the local API only; no CDN, no remote content).
   function esc(v){return String(v===null||v===undefined?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function $(id){return document.getElementById(id);}
-  function num(v,d){return (v===null||v===undefined||isNaN(v))?null:(d!==undefined?Number(v).toFixed(d):Number(v));}
   function ago(ts){if(!ts)return t('unknown');var m=String(ts).match(/(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/);return m?m[1]+' '+m[2]:String(ts);}
-  function up(s){if(!s&&s!==0)return '—';s=Math.floor(s);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'d ':'')+(h?h+'h ':'')+m+'m';}
+  function up(s){if(!s&&s!==0)return '-';s=Math.floor(s);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'d ':'')+(h?h+'h ':'')+m+'m';}
+  function setLed(el,cls){if(el)el.className='led'+(cls?' '+cls:'');}
   var toastTimer=null;
   function toast(msg,cls){var el=$('toast');el.textContent=msg;el.className='toast on '+(cls||'');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.className='toast '+(cls||'');},4200);}
-  function setPill(el,cls,text){el.className='pill '+cls;var d=el.querySelector('.dot');el.innerHTML='';if(d)el.appendChild(d);el.appendChild(document.createTextNode(' '));el.appendChild(Object.assign(document.createElement('span'),{textContent:text}));}
-  function applyI18n(){document.documentElement.lang=lang;document.body.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});document.body.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-placeholder'));});$('langBtn').textContent=lang==='es'?'EN':'ES';}
   var pendingConfirm=null;
-  function confirmBox(title,msg,onYes){pendingConfirm=onYes;$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=msg;b.appendChild(p);$('modalConfirm').hidden=false;$('modal').classList.add('on');}
+  function confirmBox(title,msg,onYes){pendingConfirm=onYes;$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=msg;b.appendChild(p);$('modalConfirm').hidden=false;$('modal').classList.add('on');$('modalConfirm').focus();}
   function showDoc(title,text){$('modalTitle').textContent=title;var b=$('modalBody');b.textContent='';var p=document.createElement('pre');p.className='out';p.textContent=text;b.appendChild(p);$('modalConfirm').hidden=true;$('modal').classList.add('on');}
+  function closeModal(){$('modal').classList.remove('on');pendingConfirm=null;}
 
-  var state={data:null,history:[],pollMs:10000,timer:null,apiUp:false};
+  /* ---- seven-segment LED counters ---- */
+  var SEGMAP={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','-':'g',' ':'','I':'bc','D':'bcdeg','L':'def','E':'adefg','U':'bcdef','P':'abefg'};
+  function hseg(x,y){return (x+2)+','+y+' '+(x+14)+','+y+' '+(x+16)+','+(y+2)+' '+(x+14)+','+(y+4)+' '+(x+2)+','+(y+4)+' '+x+','+(y+2);}
+  function vseg(x,y){return x+','+(y+2)+' '+(x+2)+','+y+' '+(x+4)+','+(y+2)+' '+(x+4)+','+(y+13)+' '+(x+2)+','+(y+15)+' '+x+','+(y+13);}
+  function segPoly(seg,x0,y0){switch(seg){case 'a':return hseg(x0+1,y0);case 'g':return hseg(x0+1,y0+15);case 'd':return hseg(x0+1,y0+30);case 'f':return vseg(x0,y0+1);case 'b':return vseg(x0+14,y0+1);case 'e':return vseg(x0,y0+18);case 'c':return vseg(x0+14,y0+18);}return '';}
+  function renderSeg(svg,str){str=String(str==null?'':str).slice(0,6);var out='',x=2;for(var i=0;i<str.length;i++){var ch=str[i],lit=SEGMAP[ch]||'';if(ch==='.'){out+='<rect class="dp" x="'+(x+15)+'" y="44" width="3" height="3" rx="1"/>';x+=24;continue;}
+    for(var s=0;s<7;s++){var seg='abcdefg'[s];out+='<polygon class="'+(lit.indexOf(seg)>=0?'on':'off')+'" points="'+segPoly(seg,x,8)+'"/>';}x+=24;}
+    svg.setAttribute('viewBox','0 0 '+(x+2)+' 50');svg.innerHTML=out;}
+  function fmtTps(v){if(v==null)return t('idle');if(v>=1000)return String(Math.round(v)).slice(0,4);if(v>=100)return String(Math.round(v));return v.toFixed(1);}
+
+  /* ---- LED bar meters (28 segments) ---- */
+  var SEGN=28,barsBuilt={};
+  function buildBars(el){if(barsBuilt[el.id])return;var h='';for(var i=0;i<SEGN;i++)h+='<i></i>';el.innerHTML=h;barsBuilt[el.id]=true;}
+  function meter(el,parts){buildBars(el);var kids=el.children,idx=0;for(var i=0;i<SEGN;i++)kids[i].className='';parts.forEach(function(p){var n=Math.round(p.r*SEGN);for(var k=0;k<n&&idx<SEGN;k++,idx++){kids[idx].className='on'+(p.cls?' '+p.cls:'');}});}
+  function ratio(u,total){return (u==null||!total)?0:Math.max(0,Math.min(1,u/total));}
+
+  var state={data:null,history:[],pollMs:10000,timer:null,nextAt:0,apiUp:false,openRows:{}};
   var HIST=60;
-  function pushHistory(d){var dec=0,pre=0,any=false;(d.router&&d.router.models||[]).forEach(function(m){if(m.derived&&m.derived.decode_tps!=null){dec+=m.derived.decode_tps;any=true;}if(m.derived&&m.derived.prefill_tps!=null){pre+=m.derived.prefill_tps;}});state.history.push({d:any?dec:null,p:any?pre:null});if(state.history.length>HIST)state.history.shift();}
-  function drawSpark(){var svg=$('spark'),h=state.history,n=h.length;var W=600,H=72;if(!n){svg.innerHTML='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" fill="rgba(148,163,184,.8)" font-size="13">'+esc(t('sparkEmpty'))+'</text>';return;}var max=10;h.forEach(function(s){if(s.d!=null&&s.d>max)max=s.d;if(s.p!=null&&s.p>max)max=s.p;});max=max*1.15||10;
-    function line(key,color){var pts=[];for(var i=0;i<n;i++){var v=h[i][key];if(v==null){continue;}var x=(i/(HIST-1))*W,y=H-(v/max)*(H-6)-3;pts.push(x.toFixed(1)+','+y.toFixed(1));}return pts.length>1?'<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+pts.join(' ')+'"/>':'';}
-    svg.innerHTML='<line x1="0" y1="'+(H-1)+'" x2="'+W+'" y2="'+(H-1)+'" stroke="rgba(34,211,238,.25)"/>'+line('d','#a3e635')+line('p','#fbbf24')+(n<2?'<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" fill="rgba(148,163,184,.8)" font-size="13">'+esc(t('sparkEmpty'))+'</text>':'');
-    var last=h[h.length-1];$('sparkMeta').textContent=n+' '+(n===1?t('sampleOne'):t('samples'))+' · max '+max.toFixed(0)+' tok/s · decode '+(last.d==null?t('idle'):last.d.toFixed(1))+' · prefill '+(last.p==null?t('idle'):last.p.toFixed(1));}
+  function pushHistory(d){var dec=0,pre=0,any=false;(d.router&&d.router.models||[]).forEach(function(m){if(m.derived&&m.derived.decode_tps!=null){dec+=m.derived.decode_tps;any=true;}if(m.derived&&m.derived.prefill_tps!=null)pre+=m.derived.prefill_tps;});state.history.push({d:any?dec:null,p:any?pre:null});if(state.history.length>HIST)state.history.shift();}
+  function drawSpark(){var svg=$('spark'),h=state.history,n=h.length,W=800,H=170,pad=34,bottom=22;var max=10;h.forEach(function(s){if(s.d!=null&&s.d>max)max=s.d;if(s.p!=null&&s.p>max)max=s.p;});max=Math.ceil(max*1.15);
+    var g='';for(var i=0;i<=4;i++){var y=pad+(H-pad-bottom)*i/4;g+='<line x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'" stroke="rgba(255,255,255,.06)"/><text x="'+(W-4)+'" y="'+(y-4)+'" text-anchor="end" fill="#848d96" font-size="11" font-family="ui-monospace,Menlo,Consolas,monospace">'+Math.round(max*(1-i/4))+'</text>';}
+    g+='<text x="4" y="'+(H-6)+'" fill="#848d96" font-size="11" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(fmt(t('sparkNoteFmt'),{n:HIST,p:Math.round(state.pollMs/1000)}))+'</text><text x="'+(W-4)+'" y="'+(H-6)+'" text-anchor="end" fill="#848d96" font-size="11" font-family="ui-monospace,Menlo,Consolas,monospace">→ '+esc($('langBtn').textContent==='EN'?'now':'ahora')+'</text>';
+    if(n<2){g+='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" fill="#9fd3bf" font-size="13" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(t('sparkEmpty'))+'</text>';}
+    function line(key,color){var pts=[],last=null;for(var i=0;i<n;i++){var v=h[i][key];if(v==null)continue;var x=(i/(HIST-1))*W,y=pad+(H-pad-bottom)-(v/max)*(H-pad-bottom);pts.push(x.toFixed(1)+','+y.toFixed(1));last={x:x,y:y,v:v};}
+      return (pts.length>1?'<polyline fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" points="'+pts.join(' ')+'"/>':'')+(last&&n?'<circle cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="3" fill="'+color+'"/><text x="'+(last.x-8).toFixed(1)+'" y="'+(last.y-8).toFixed(1)+'" text-anchor="end" fill="'+color+'" font-size="12" font-family="ui-monospace,Menlo,Consolas,monospace">'+last.v.toFixed(1)+'</text>':'');}
+    svg.innerHTML=g+line('d','#6ff59a')+line('p','#fbbf24');
+    var last=h[h.length-1];$('sparkNote').textContent=$('sparkMeta').textContent.split(' · ')[0];$('sparkMeta').textContent=n+' '+(n===1?t('sampleOne'):t('samples'))+' · max '+max.toFixed(0)+' tok/s · decode '+(n&&last.d!=null?last.d.toFixed(1):t('idle').toLowerCase())+' · prefill '+(n&&last.p!=null?last.p.toFixed(1):t('idle').toLowerCase());}
+
+  function kvInto(el,rows){el.innerHTML='';rows.forEach(function(r){var d=document.createElement('div');d.innerHTML='<small>'+esc(r[0])+'</small><span>'+esc(r[1]==null||r[1]===''?'-':r[1])+'</span>';el.appendChild(d);});}
+  function statusLed(el,ok,warn){setLed(el,ok?'ok':(warn?'warn':'bad'));}
 
   function render(d){
     var r=d.router||{},svc=d.services||[],host=d.host||{},g=d.guards||{},models=r.models||[],presets=d.presets||[];
     var loaded=models.filter(function(m){return m.status==='loaded';}),busy=loaded.filter(function(m){return m.derived&&(m.derived.requests_processing>0||(m.slots||[]).some(function(s){return s.is_processing;}));});
     var dec=null,pre=null;loaded.forEach(function(m){if(m.derived&&m.derived.decode_tps!=null)dec=(dec||0)+m.derived.decode_tps;if(m.derived&&m.derived.prefill_tps!=null)pre=(pre||0)+m.derived.prefill_tps;});
     var routerActive=svc.some(function(s){return s.unit==='miniv-router.service'&&s.active==='active';});
-    var kR=$('kRouter');kR.textContent=r.ok?'UP':'DOWN';kR.className='v '+(r.ok?(d.status==='ok'?'ok':'warn'):'bad');
     var routerUnit=(svc.filter(function(s){return s.unit==='miniv-router.service';})[0]||{}).active||'unknown';
-    $('kRouterSub').textContent=routerActive?'systemd active · health '+(r.ok?'ok':'fallando'):(r.ok?fmt(t('routerRemote'),{a:esc(routerUnit)}):'systemd '+esc(routerUnit)+' · health DOWN');
-    $('kModels').textContent=String(loaded.length);$('kModels').className='v '+(loaded.length?'ok':'warn');$('kModelsSub').textContent=(presets.length?fmt(t('loadedFmt'),{n:loaded.length,t:presets.length}):fmt(t('modelsNoPresets'),{n:loaded.length}))+(r.props&&r.props.model_alias?' · '+r.props.model_alias:'');
-    $('kDecode').textContent=dec==null?t('idle'):dec.toFixed(1);$('kDecode').className='v '+(dec==null?'':'ok');$('kDecodeSub').textContent=busy.length?busy.length+' '+t('busySlot').toLowerCase():t('idle');
-    $('kPrefill').textContent=pre==null?t('idle'):pre.toFixed(1);$('kPrefill').className='v '+(pre==null?'':'warn');
-    var kG=$('kGpu');if(host.gpu&&host.gpu.vendor){kG.textContent=(host.gpu.busy_pct!=null?host.gpu.busy_pct+'%':'—');kG.className='v';$('kGpuSub').textContent=fmt(host.gpu.busy_pct>0?t('gpuBusy'):t('gpuIdle'),{p:host.gpu.busy_pct!=null?host.gpu.busy_pct:0,u:Math.round(host.gpu.vram_used_mb||0),t:Math.round(host.gpu.vram_total_mb||0)})+(host.gpu.name?' · '+host.gpu.name:'');}else{kG.textContent='—';$('kGpuSub').textContent=t('gpuNone');}
-    var kL=$('kLoad');kL.textContent=host.loadavg?String(host.loadavg[0]):'—';kL.className='v '+(host.loadavg&&host.loadavg[0]>(host.cpus||1)?'warn':'');$('kLoadSub').textContent=fmt(t('loadFmt'),{l:host.loadavg?host.loadavg.join(' / '):'—',c:host.cpus||'—',u:up(host.uptime_s)});
-    var kS=$('kServices'),act=svc.filter(function(s){return s.active==='active';}).length;
+    var act=svc.filter(function(s){return s.active==='active';}).length;
     // failed: scoped to THIS stack's units; failures of unrelated host units are listed in the "failed units" box, not counted here
-    var failRows=(d.failed||[]).filter(function(row){return typeof row==='string';}),otherRows=(d.other_failed||[]).filter(function(row){return typeof row==='string';}),stackFail=failRows.filter(function(row){return svc.some(function(s){return row.indexOf(s.unit)===0;});}),hostFail=otherRows.length+(failRows.length-stackFail.length);
-    kS.textContent=String(act)+'/'+svc.length;kS.className='v '+(stackFail.length?'bad':(act===svc.length?'ok':'warn'));$('kServicesSub').textContent=fmt(t('svcFmt'),{a:act,f:stackFail.length})+(hostFail?' · '+fmt(t('hostFailedFmt'),{n:hostFail}):'');
-    $('kRam').textContent=host.mem_available_gb!=null?host.mem_available_gb+' GB':'—';$('kRamSub').textContent=fmt(t('ramFmt'),{t:host.mem_total_gb!=null?host.mem_total_gb:'—'})+(host.disk?' · '+fmt(t('diskFmt'),{f:host.disk.free_gb,t:host.disk.total_gb}):'');
-    // control pill
-    var c=(d.api||{}).control||{},cp=$('ctrlPill');cp.className='badge '+(c.enabled?(c.token_provisioned?'ok':'warn'):'idle');cp.textContent=c.enabled?t('ctrlOn')+(c.token_provisioned?'':' · '+t('ctrlTokenMissing')):t('ctrlOff');
-    var note=$('ctrlNote');if(!c.enabled){note.innerHTML='';note.appendChild(document.createTextNode(t('ctrlHow')));var code=document.createElement('code');code.textContent=t('ctrlHowCode');note.appendChild(code);}else{note.textContent=c.token_provisioned?t('ctrlOnNote'):t('ctrlTokenHow');}
+    // failed rows are `systemctl --failed --plain` lines: pull the unit name out, keep the scope split the API already made
+    function unitOf(row){var m=String(row).match(/[A-Za-z0-9@_.:\-]+\.(?:service|timer|socket|path|scope|mount|slice)/);return m?m[0]:String(row);}
+    var failRows=(d.failed||[]).map(unitOf),otherRows=(d.other_failed||[]).map(unitOf),stackFail=failRows,hostFail=otherRows.length;
+    var c=(d.api||{}).control||{};
+    // ---- LEDs (status strip + nav attention) ----
+    var kR=$('kRouter');kR.textContent=r.ok?'UP':'DOWN';kR.className='word '+(r.ok?(routerActive?'ok':''):'bad');
+    $('kRouterSub').textContent=fmt(r.ok?t('routerRemote'):t('routerUnitDown'),{a:routerUnit});
+    $('kRouterSub').title=r.ok?'':String(r.error||'');
+    setLed($('ledApi'),state.apiUp?'ok':'bad');$('ledApiText').textContent=state.apiUp?t('apiOk'):t('apiDown');
+    statusLed($('ledRouter2'),r.ok&&routerActive,r.ok&&!routerActive);statusLed($('ledRouter'),r.ok&&routerActive,r.ok&&!routerActive);
+    setLed($('ledControl'),c.enabled?(c.token_provisioned?'ok':'warn'):'');$('ledControlText').textContent=c.enabled?t('ctrlOn')+(c.token_provisioned?'':' · '+t('ctrlTokenMissing')):t('ctrlOff');
+    var stackOk=d.status==='ok'&&stackFail.length===0&&r.ok;setLed($('ledStack'),stackOk?'ok':(d.status==='down'?'bad':'warn'));$('ledStackText').textContent=stackOk?t('stackOk'):(d.status==='down'?t('stackDown'):t('stackDegraded'));
+    setLed(document.querySelector('[data-led="panel"]'),stackOk?'ok':(d.status==='down'?'bad':'warn'));
+    setLed(document.querySelector('[data-led="services"]'),stackFail.length?'bad':(hostFail?'warn':(act===svc.length&&svc.length?'ok':'')));
+    setLed(document.querySelector('[data-led="guards"]'),g.router_restart_safe?'':'warn');
+    setLed(document.querySelector('[data-led="router"]'),r.ok?'':'bad');
+    // ---- alerts ----
+    var alerts=[];
+    if(!state.apiUp)alerts.push({cls:'bad',text:t('apiDown')+' · GET /api/status',view:'panel',key:t('viewPanel')});
+    if(!r.ok)alerts.push({cls:'bad',text:t('routerDown'),view:'router',key:t('navRouter')});
+    stackFail.forEach(function(u){alerts.push({cls:'bad',text:fmt(t('unitFailedFmt'),{u:u}),view:'services',key:t('viewServices')});});
+    otherRows.forEach(function(u){alerts.push({cls:'warn',text:fmt(t('hostUnitFailedFmt'),{u:u}),view:'services',key:t('viewServices')});});
+    if(!g.router_restart_safe)alerts.push({cls:'warn',text:t('restartBlocked'),view:'guards',key:t('viewGuards')});
+    var al=$('alertsList');if(!alerts.length){al.innerHTML='<div class="quiet"><span class="led ok"></span>'+esc(t('noAlerts'))+'</div>';$('alertsCount').textContent='';}else{al.innerHTML=alerts.map(function(a){return '<div class="alert"><span class="led '+(a.cls==='bad'?'bad':'warn')+'"></span><span class="t '+(a.cls==='bad'?'bad':'warn')+'">'+a.text+'</span><button class="key xs" data-action="nav" data-target="'+a.view+'">'+esc(a.key)+'<span class="k">→</span></button></div>';}).join('');$('alertsCount').textContent=fmt(t('alertsCountFmt'),{n:alerts.length});}
+    // ---- readouts ----
+    renderSeg($('kModels'),String(loaded.length));$('kModelsSub').textContent=(presets.length?fmt(t('loadedFmt'),{n:loaded.length,t:presets.length}):fmt(t('modelsNoPresets'),{n:loaded.length}))+(r.props&&r.props.model_alias?' · '+r.props.model_alias:'');
+    renderSeg($('kDecode'),fmtTps(dec));$('kDecodeSub').textContent=busy.length?fmt(t('busySlotFmt'),{n:busy.length}):t('sparkHint').split('·')[1].trim();
+    renderSeg($('kPrefill'),fmtTps(pre));$('kPrefillSub').textContent=busy.length?fmt(t('busySlotFmt'),{n:busy.length}):(r.props&&r.props.max_instances!=null?'max_instances '+r.props.max_instances:'');
+    // ---- meters ----
+    var ramUsed=host.mem_total_gb!=null&&host.mem_available_gb!=null?host.mem_total_gb-host.mem_available_gb:null,ramR=ratio(ramUsed,host.mem_total_gb);
+    meter($('mRam'),[{r:ramR}]);$('mRamV').textContent=host.mem_available_gb!=null?host.mem_available_gb+' GB':'-';$('mRamSub').textContent=fmt(t('ramFmt'),{t:host.mem_total_gb!=null?host.mem_total_gb:'-'});$('mRamV2').textContent=$('mRamV').textContent;$('mRamSub2').textContent=$('mRamSub').textContent;meter($('mRam2'),[{r:ramR}]);
+    var gpu=host.gpu||{},gpuR=ratio(gpu.vram_used_mb,gpu.vram_total_mb);meter($('mGpu'),[{r:gpuR}]);meter($('mGpu2'),[{r:gpuR}]);
+    $('mGpuV').textContent=gpu.vram_total_mb?Math.round(gpu.vram_used_mb||0)+' / '+Math.round(gpu.vram_total_mb)+' MB':'-';
+    var gpuSub=t('gpuNone');
+    if(gpu.vendor){gpuSub=gpu.busy_pct!=null?fmt(gpu.busy_pct>0?t('gpuBusy'):t('gpuIdle'),{p:gpu.busy_pct,u:Math.round(gpu.vram_used_mb||0),t:Math.round(gpu.vram_total_mb||0)}):gpu.vendor;gpuSub+=(gpu.name?' · '+gpu.name:'')+(gpu.source?' ('+gpu.source+')':'');}
+    $('mGpuSub').textContent=gpuSub;$('mGpuV2').textContent=$('mGpuV').textContent;$('mGpuSub2').textContent=gpuSub;
+    var loadR=ratio(host.loadavg?host.loadavg[0]:null,host.cpus);meter($('mLoad'),[{r:loadR,cls:loadR>=.85?'bad':(loadR>=.6?'warn':'')}]);$('mLoadV').textContent=host.loadavg?String(host.loadavg[0]):'-';$('mLoadSub').textContent=fmt(t('loadFmt'),{l:host.loadavg?host.loadavg.join(' / '):'-',c:host.cpus||'-',u:up(host.uptime_s)});
+    // the services bar counts the listed units plus stack units found in failed (e.g. a timer-triggered smoke unit)
+    var extraFail=stackFail.filter(function(u){return !svc.some(function(s){return s.unit===u;});}).length,svcTotal=svc.length+extraFail;
+    meter($('mSvc'),[{r:ratio(act,svcTotal)},{r:ratio(stackFail.length,svcTotal),cls:'bad'}]);$('mSvcV').textContent=act+'/'+svcTotal;$('mSvcSub').textContent=fmt(t('svcFmt'),{a:act,f:stackFail.length})+(hostFail?' · '+fmt(t('hostFailedFmt'),{n:hostFail}):'');
+    var disk=host.disk||{},diskR=ratio(disk.total_gb!=null&&disk.free_gb!=null?disk.total_gb-disk.free_gb:null,disk.total_gb);meter($('mDisk'),[{r:diskR}]);$('mDiskV').textContent=disk.total_gb!=null?disk.free_gb+' GB':'-';$('mDiskSub').textContent=fmt(t('diskFmt'),{f:disk.free_gb,t:disk.total_gb});
+    // ---- control plate ----
+    $('ctrlOff').hidden=!!c.enabled;$('ctrlOn').hidden=!c.enabled;
+    var ch=$('ctrlHow');ch.textContent=t('ctrlHow')+' ';var code=document.createElement('code');code.textContent=t('ctrlHowCode');ch.appendChild(code);
+    var cp=$('ctrlPill');cp.className='st';setLed(cp.querySelector('.led'),c.enabled?(c.token_provisioned?'ok':'warn'):'');cp.querySelector('span:last-child').textContent=c.enabled?t('ctrlOn')+(c.token_provisioned?'':' · '+t('ctrlTokenMissing')):t('ctrlOff');
+    var note=$('ctrlNote');note.textContent=!c.enabled?t('ctrlHow'):(c.token_provisioned?t('ctrlOnNote'):t('ctrlTokenHow'));
     var can=c.enabled&&c.token_provisioned&&!!localStorage.getItem('miniv.adminToken');document.querySelectorAll('[data-action="restart-router"],[data-action="smoke"]').forEach(function(b){b.disabled=!can;});
     $('token').disabled=!c.enabled;document.querySelectorAll('[data-action="token-save"],[data-action="token-clear"]').forEach(function(b){b.disabled=!c.enabled;});
-    // models table
-    var mb=$('modelsTable').querySelector('tbody');mb.innerHTML=models.map(function(m){var dv=m.derived||{},ctx=null;(m.slots||[]).forEach(function(s){if(s.n_ctx)ctx=s.n_ctx;});var spec=dv.spec_accept!=null?(dv.spec_accept*100).toFixed(0)+'%':'—';var slots=(m.slots||[]).map(function(s){return s.id+':'+(s.is_processing?'BUSY':'idle');}).join(' ')||'—';var pres=presets.filter(function(p){return p.name===m.id||p.alias===m.id;})[0];
-      return '<tr><td class="mono">'+esc(m.id)+(m.aliases&&m.aliases.length?' <span class="dim">'+esc(m.aliases.join(', '))+'</span>':'')+'</td><td><span class="badge '+(m.status==='loaded'?'ok':'idle')+'">'+esc(m.status)+'</span>'+(pres&&pres.ctx?' <span class="dim">ctx '+esc(pres.ctx)+'</span>':'')+'</td><td class="mono">'+(ctx||'—')+'</td><td class="mono">'+(dv.decode_tps!=null?esc(dv.decode_tps.toFixed(1)):'—')+'</td><td class="mono">'+(dv.prefill_tps!=null?esc(dv.prefill_tps.toFixed(1)):'—')+'</td><td class="mono">'+spec+'</td><td class="mono">'+esc(slots)+'</td><td class="mono">'+(dv.tokens_predicted_total!=null?esc(Math.round(dv.tokens_predicted_total).toLocaleString()):'—')+'</td></tr>';}).join('')||'<tr><td colspan="8" class="muted">'+t('empty')+'</td></tr>';
-    // router kv
-    var rk=$('routerKv');rk.innerHTML='';[['URL',r.url],['/health',r.ok?JSON.stringify(r.health):esc(r.error)],['role',r.props&&r.props.role],['model_alias',r.props&&r.props.model_alias],['max_instances',r.props&&r.props.max_instances],['build_info',r.props&&r.props.build_info&&JSON.stringify(r.props.build_info)]].forEach(function(kv){var d1=document.createElement('div');d1.innerHTML='<small>'+esc(kv[0])+'</small><span class="mono">'+esc(kv[1]==null||kv[1]===''?'—':kv[1])+'</span>';rk.appendChild(d1);});$('routerUrl').textContent=r.url||'';
+    // ---- models tables (panel + router view) ----
+    function modelRows(tb){var b=tb.querySelector('tbody');b.innerHTML=models.map(function(m,i){var dv=m.derived||{},ctx=null;(m.slots||[]).forEach(function(s){if(s.n_ctx)ctx=s.n_ctx;});var spec=dv.spec_accept!=null?(dv.spec_accept*100).toFixed(0)+'%':'-';var slots=(m.slots||[]).map(function(s){return s.id+':'+(s.is_processing?'BUSY':'idle');}).join(' ')||'-';var pres=presets.filter(function(p){return p.name===m.id||p.alias===m.id;})[0];var open=!!state.openRows[m.id];
+      return '<tr><td class="mono">'+esc(m.id)+(m.aliases&&m.aliases.length?' <span class="dim">'+esc(m.aliases.join(', '))+'</span>':'')+'</td><td><span class="st"><span class="led '+(m.status==='loaded'?'ok':'')+'"></span>'+esc(m.status)+'</span>'+(pres&&pres.ctx?' <span class="dim">ctx '+esc(pres.ctx)+'</span>':'')+'</td><td class="mono">'+(ctx||'-')+'</td><td class="mono">'+(dv.decode_tps!=null?esc(dv.decode_tps.toFixed(1)):'-')+'</td><td class="mono">'+(dv.prefill_tps!=null?esc(dv.prefill_tps.toFixed(1)):'-')+'</td><td class="mono">'+spec+'</td><td class="mono">'+esc(slots)+'</td><td class="mono">'+(dv.tokens_predicted_total!=null?esc(Math.round(dv.tokens_predicted_total).toLocaleString()):'-')+'</td><td><button class="key xs" data-action="mrow" data-target="'+esc(m.id)+'">'+(open?esc(t('hideDetail')):esc(t('detail')))+'</button></td></tr>'+(open?'<tr class="det"><td colspan="9" class="wrap"><pre class="out">'+esc(JSON.stringify({derived:dv,slots:m.slots||[],preset:pres||null},null,2))+'</pre></td></tr>':'');}).join('')||'<tr><td colspan="9" class="dim">'+esc(t('empty'))+'</td></tr>';}
+    modelRows($('modelsTable'));modelRows($('modelsTable2'));
+    // ---- router kv / presets / props ----
+    kvInto($('routerKv'),[['URL',r.url],['/health',r.ok?JSON.stringify(r.health):r.error],['role',r.props&&r.props.role],['model_alias',r.props&&r.props.model_alias],['max_instances',r.props&&r.props.max_instances],['build_info',r.props&&r.props.build_info&&JSON.stringify(r.props.build_info)]]);$('routerUrl').textContent=r.url||'';
     $('propsOut').textContent=r.props?JSON.stringify(r.props,null,2):t('empty');
-    var pb=$('presetsTable').querySelector('tbody');pb.innerHTML=presets.map(function(p){return '<tr><td class="mono">'+esc(p.name)+'</td><td class="mono">'+esc(p.alias||'—')+'</td><td class="mono" title="'+esc(p.model_file)+'">'+esc(p.model_file||'—')+'</td><td class="mono">'+esc(p.ctx||'—')+'</td><td class="mono">'+esc((p.cache_type_k||'—')+' / '+(p.cache_type_v||'—'))+'</td><td class="mono">'+esc(p.spec_type||'—')+'</td><td class="mono">'+esc(p.reasoning_budget||'—')+'</td><td class="mono">'+esc(p.n_gpu_layers||'—')+'</td></tr>';}).join('')||'<tr><td colspan="8" class="muted">'+t('presetsEmpty')+'</td></tr>';
-    // services
-    var sb=$('servicesTable').querySelector('tbody');sb.innerHTML=svc.map(function(s){var lane=s.kind==='lane'&&s.unit.indexOf('miniv-lane@')===0? s.unit.slice('miniv-lane@'.length):null;var name=lane!==null?lane:s.unit;var pr=s.probe?'<span class="badge '+(s.probe.ok?'ok':'bad')+'">'+(s.probe.ok?'OK':'FAIL')+'</span> <span class="dim mono">'+esc(String(s.probe.details).slice(0,80))+'</span>':'<span class="dim">—</span>';
-      var act='';if(can){if(lane!==null){act='<button class="btn xs" data-action="lane" data-cmd="start" data-target="'+esc(lane)+'">'+t('laneStart')+'</button> <button class="btn xs" data-action="lane" data-cmd="stop" data-target="'+esc(lane)+'">'+t('laneStop')+'</button> <button class="btn xs" data-action="lane" data-cmd="restart" data-target="'+esc(lane)+'">'+t('laneRestart')+'</button>';}else if(s.unit==='wiki-llm.service'||s.unit==='local-librarian-mcp.service'){act='<button class="btn xs" data-action="lane" data-cmd="restart" data-target="service:'+esc(s.unit)+'">'+t('laneRestart')+'</button>';}}
-      return '<tr><td class="mono">'+esc(name)+'</td><td><span class="badge '+(s.active==='active'?'ok':(s.active==='failed'?'bad':'idle'))+'">'+esc(s.active)+'</span></td><td class="mono">'+esc(s.nrestarts==null?'—':s.nrestarts)+'</td><td class="dim">'+esc(ago(s.since))+'</td><td>'+pr+'</td><td style="white-space:nowrap">'+act+'</td></tr>';}).join('')||'<tr><td colspan="6" class="muted">'+t('empty')+'</td></tr>';
+    var pb=$('presetsTable').querySelector('tbody');pb.innerHTML=presets.map(function(p){return '<tr><td class="mono">'+esc(p.name)+'</td><td class="mono">'+esc(p.alias||'-')+'</td><td class="mono wrap" title="'+esc(p.model_file)+'">'+esc(p.model_file||'-')+'</td><td class="mono">'+esc(p.ctx||'-')+'</td><td class="mono">'+esc((p.cache_type_k||'-')+' / '+(p.cache_type_v||'-'))+'</td><td class="mono">'+esc(p.spec_type||'-')+'</td><td class="mono">'+esc(p.reasoning_budget||'-')+'</td><td class="mono">'+esc(p.n_gpu_layers||'-')+'</td></tr>';}).join('')||'<tr><td colspan="8" class="dim">'+esc(t('presetsEmpty'))+'</td></tr>';
+    // ---- services ----
+    $('svcSummary').textContent=fmt(t('svcSummaryFmt'),{a:act,f:stackFail.length,h:hostFail});
+    var sb=$('servicesTable').querySelector('tbody');sb.innerHTML=svc.map(function(s){var lane=s.kind==='lane'&&s.unit.indexOf('miniv-lane@')===0? s.unit.slice('miniv-lane@'.length):null;var name=lane!==null?lane:s.unit;var pr=s.probe?'<span class="st"><span class="led '+(s.probe.ok?'ok':'bad')+'"></span>'+(s.probe.ok?'OK':'FAIL')+'</span> <span class="dim mono">'+esc(String(s.probe.details).slice(0,80))+'</span>':'<span class="dim">-</span>';
+      var ac='';if(can){if(lane!==null){ac='<button class="key xs" data-action="lane" data-cmd="start" data-target="'+esc(lane)+'">'+t('laneStart')+'</button> <button class="key xs" data-action="lane" data-cmd="stop" data-target="'+esc(lane)+'">'+t('laneStop')+'</button> <button class="key xs" data-action="lane" data-cmd="restart" data-target="'+esc(lane)+'">'+t('laneRestart')+'</button>';}else if(s.unit==='wiki-llm.service'||s.unit==='local-librarian-mcp.service'){ac='<button class="key xs" data-action="lane" data-cmd="restart" data-target="service:'+esc(s.unit)+'">'+t('laneRestart')+'</button>';}}
+      return '<tr><td class="mono">'+esc(name)+'</td><td><span class="st"><span class="led '+(s.active==='active'?'ok':(s.active==='failed'?'bad':''))+'"></span>'+esc(s.active)+'</span></td><td class="mono">'+esc(s.nrestarts==null?'-':s.nrestarts)+'</td><td class="dim">'+esc(ago(s.since))+'</td><td class="wrap">'+pr+'</td><td style="white-space:nowrap">'+ac+'</td></tr>';}).join('')||'<tr><td colspan="6" class="dim">'+esc(t('empty'))+'</td></tr>';
     $('timersOut').textContent=(d.timers||[]).join('\n')||t('empty');$('failedOut').textContent=failRows.concat(otherRows.length?[fmt(t('hostFailedFmt'),{n:otherRows.length})].concat(otherRows.map(function(r){return '  '+r;})):[]).join('\n')||t('empty');
-    // guards
-    var gp=$('guardsPill');gp.className='badge '+(g.router_restart_safe?'ok':'bad');gp.textContent=g.router_restart_safe?t('safe'):t('notSafe');
-    $('guardsList').innerHTML=[['maintenance_lock',t('lock'),t('lockSub')],['selector_lease',t('lease'),t('leaseSub')],['slot_busy',t('busySlot'),t('busySlotSub')]].map(function(x){var bad=!!g[x[0]];return '<div class="guard"><span class="'+(bad?'bad':'ok')+'">'+(bad?'✕':'✓')+'</span><div><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></div><span class="badge '+(bad?'bad':'idle')+'">'+(bad?(x[0]==='slot_busy'?t('open'):t('present')):(x[0]==='slot_busy'?t('clear'):t('absent')))+'</span></div>';}).join('')+(g.reasons&&g.reasons.length?'<div class="note">'+esc(g.reasons.join('\n'))+'</div>':'');
-    // host
-    var hk=$('hostKv');hk.innerHTML='';[['OS',host.os+' '+host.arch],['kernel',host.kernel],['CPUs',host.cpus],['RAM',host.mem_total_gb!=null?host.mem_available_gb+' / '+host.mem_total_gb+' GB':null],['load',host.loadavg?host.loadavg.join(' / '):null],['uptime',host.uptime_s!=null?up(host.uptime_s):null],['disk (prefix)',host.disk?host.disk.free_gb+' / '+host.disk.total_gb+' GB free':null],['GPU',host.gpu&&host.gpu.vendor?host.gpu.vendor+(host.gpu.name?' · '+host.gpu.name:'')+(host.gpu.source?' ('+host.gpu.source+')':''):t('gpuNone')],['GTT used',host.gpu&&host.gpu.gtt_used_mb!=null?Math.round(host.gpu.gtt_used_mb)+' MB':null]].forEach(function(kv){var d1=document.createElement('div');d1.innerHTML='<small>'+esc(kv[0])+'</small><span class="mono">'+esc(kv[1]==null?'—':kv[1])+'</span>';hk.appendChild(d1);});
-    var b=host.build,bk=$('buildKv');bk.innerHTML='';if(b){[['backend',b.backend],['build_dir',b.build_dir],['cmake_args',b.cmake_args],['engine',b.engine_version],['commit',b.engine_commit],['installed',b.installed_at],['detected GPU',b.detected&&b.detected.gpus?b.detected.gpus.map(function(g){return (g.vendor||'?')+' '+(g.name||'');}).join('; '):null]].forEach(function(kv){var d1=document.createElement('div');d1.innerHTML='<small>'+esc(kv[0])+'</small><span class="mono">'+esc(kv[1]==null?'—':kv[1])+'</span>';bk.appendChild(d1);});var bo=$('buildOut');bo.hidden=false;bo.textContent=JSON.stringify(b,null,2);}else{bk.innerHTML='<div class="muted">'+t('empty')+'</div>';$('buildOut').hidden=true;}
-    // journal select
+    // ---- guards ----
+    var gp=$('guardsPill');gp.className='st';setLed(gp.querySelector('.led'),g.router_restart_safe?'ok':'bad');gp.querySelector('span:last-child').textContent=g.router_restart_safe?t('safe'):t('notSafe');
+    $('guardsList').innerHTML=[['maintenance_lock',t('lock'),t('lockSub')],['selector_lease',t('lease'),t('leaseSub')],['slot_busy',t('busySlot'),t('busySlotSub')]].map(function(x){var bad=!!g[x[0]];return '<div class="guard"><span class="big '+(bad?'bad':'ok')+'">'+(bad?'✕':'✓')+'</span><div><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></div><span class="st"><span class="led '+(bad?'bad':'')+'"></span>'+(bad?(x[0]==='slot_busy'?t('open'):t('present')):(x[0]==='slot_busy'?t('clear'):t('absent')))+'</span></div>';}).join('')+(g.reasons&&g.reasons.length?'<div class="note" style="margin:12px">'+esc(g.reasons.join('\n'))+'</div>':'');
+    // ---- host / build ----
+    $('hostSummary').textContent=fmt(t('hostSummaryFmt'),{os:(host.os||'-')+(host.arch?' '+host.arch:''),c:host.cpus||'-',u:up(host.uptime_s)});
+    kvInto($('hostKv'),[['OS',(host.os||'-')+(host.arch?' '+host.arch:'')],['kernel',host.kernel],['CPUs',host.cpus],['RAM',host.mem_total_gb!=null?host.mem_available_gb+' / '+host.mem_total_gb+' GB':null],['load',host.loadavg?host.loadavg.join(' / '):null],['uptime',host.uptime_s!=null?up(host.uptime_s):null],['GPU',gpu.vendor?gpu.vendor+(gpu.name?' · '+gpu.name:'')+(gpu.source?' ('+gpu.source+')':''):t('gpuNone')],['GTT used',gpu.gtt_used_mb!=null?Math.round(gpu.gtt_used_mb)+' MB':null]]);
+    var b=host.build,bk=$('buildKv');if(b){kvInto(bk,[['backend',b.backend],['build_dir',b.build_dir],['cmake_args',b.cmake_args],['engine',b.engine_version],['commit',b.engine_commit],['installed',b.installed_at],['detected GPU',b.detected&&b.detected.gpus?b.detected.gpus.map(function(g2){return (g2.vendor||'?')+' '+(g2.name||'');}).join('; '):null]]);$('buildOut').textContent=JSON.stringify(b,null,2);}else{bk.innerHTML='<div class="dim" style="padding:10px 12px">'+esc(t('empty'))+'</div>';$('buildOut').textContent='';}
+    // ---- journal select ----
     var js=$('journalUnit'),cur=js.value;js.innerHTML=svc.map(function(s){return '<option value="'+esc(s.unit)+'">'+esc(s.unit)+'</option>';}).join('');if(cur&&svc.some(function(s){return s.unit===cur;}))js.value=cur;
     $('lastUpdate').textContent=(d.generated||'').replace('T',' ').slice(0,19)+' UTC';
   }
-  function fetchStatus(){fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){state.apiUp=true;setPill($('apiPill'),'ok',t('apiOk'));state.data=d;pushHistory(d);render(d);drawSpark();}).catch(function(e){state.apiUp=false;setPill($('apiPill'),'down',t('apiDown'));toast(t('apiDown')+': '+e.message,'bad');pushHistory({});drawSpark();});}
-  function schedule(){clearTimeout(state.timer);if(state.pollMs>0){state.timer=setTimeout(function(){fetchStatus();schedule();},state.pollMs);}}
+  function fetchStatus(){var la=$('ledApi');la.classList.add('pulse');fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){la.classList.remove('pulse');state.apiUp=true;state.data=d;pushHistory(d);render(d);drawSpark();}).catch(function(e){la.classList.remove('pulse');state.apiUp=false;if(state.data)render(state.data);setLed($('ledApi'),'bad');$('ledApiText').textContent=t('apiDown');toast(t('apiDown')+': '+e.message,'bad');pushHistory({});drawSpark();});}
+  function schedule(){clearTimeout(state.timer);if(state.pollMs>0){state.nextAt=Date.now()+state.pollMs;state.timer=setTimeout(function(){fetchStatus();schedule();},state.pollMs);}else{state.nextAt=0;}updateNextIn();}
+  function updateNextIn(){$('nextIn').textContent=state.nextIn?fmt(t('nextInFmt'),{s:Math.max(0,Math.ceil((state.nextAt-Date.now())/1000))}):t('paused');}
   function api(method,path,body,token){var h={'Accept':'application/json'};if(token)h['X-Miniv-Token']=token;if(body)h['Content-Type']='application/json';return fetch(path,{method:method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'}).then(function(r){return r.text().then(function(txt){var d=null;try{d=txt?JSON.parse(txt):{};}catch(e){d={error:txt.slice(0,300)};}if(!r.ok){var er=new Error((d&&d.error)||('HTTP '+r.status));er.status=r.status;er.data=d;throw er;}return d;});});}
   function control(action,target,label){var token=localStorage.getItem('miniv.adminToken');if(!token){toast(t('needCtrl'),'bad');return;}$('ctrlOut').hidden=false;$('ctrlOut').textContent=t('busy')+' '+label;api('POST','/api/control',{action:action,target:target},token).then(function(d){$('ctrlOut').textContent=JSON.stringify(d,null,2);toast(d.ok===false?t('actionFail'):t('actionOk'),d.ok===false?'bad':'ok');fetchStatus();}).catch(function(e){$('ctrlOut').textContent=(e.status===409?t('refused')+'\n':'')+JSON.stringify(e.data||{error:e.message},null,2);toast(e.status===409?t('refused'):t('actionFail')+' ('+e.message+')','bad');if(e.status===409)fetchStatus();});}
-  function loadDocs(){api('GET','/api/docs').then(function(d){var list=(d.docs||[]),el=$('docsList');if(!list.length){el.innerHTML='<div class="muted">'+esc(t('docsEmpty'))+'</div>';return;}el.innerHTML=list.map(function(x){return '<button data-action="doc" data-target="'+esc(x.name)+'"><span class="mono">'+esc(x.name)+'</span><small>'+(x.bytes/1024).toFixed(1)+' KB · '+t('load')+'</small></button>';}).join('');}).catch(function(e){$('docsList').innerHTML='<div class="muted">'+esc(e.message)+'</div>';});}
+  function loadDocs(){api('GET','/api/docs').then(function(d){var list=(d.docs||[]),el=$('docsList');if(!list.length){el.innerHTML='<div class="dim" style="padding:12px">'+esc(t('docsEmpty'))+'</div>';return;}el.innerHTML=list.map(function(x){return '<button class="key" data-action="doc" data-target="'+esc(x.name)+'"><span class="mono">'+esc(x.name)+'</span><small>'+(x.bytes/1024).toFixed(1)+' KB · '+esc(t('load'))+'</small></button>';}).join('');}).catch(function(e){$('docsList').innerHTML='<div class="dim" style="padding:12px">'+esc(e.message)+'</div>';});}
+  function copyText(txt){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(txt);}return new Promise(function(res,rej){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}document.body.removeChild(ta);ok?res():rej(new Error('copy'));});}
+  /* ---- routing: one view visible at a time, state in the URL hash ---- */
+  var VIEWS=['panel','router','services','journal','guards','host','docs'];
+  function currentView(){var v=String(location.hash||'').replace(/^#\/?/, '');return VIEWS.indexOf(v)>=0?v:'panel';}
+  function applyRoute(){var v=currentView();document.querySelectorAll('section.view').forEach(function(s){s.hidden=s.id!=='sec-'+v;});document.querySelectorAll('#nav .fkey').forEach(function(b){var on=b.getAttribute('data-target')===v;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(v==='docs')loadDocs();if(v==='journal'&&!$('journalOut').textContent)$('journalOut').textContent=t('journalEmpty');document.title='MiniV Stack Home - '+t('nav'+v.charAt(0).toUpperCase()+v.slice(1));window.scrollTo(0,0);}
+  function go(v){if(VIEWS.indexOf(v)<0)v='panel';if(currentView()===v){applyRoute();return;}location.hash='/'+v;}
+  function applyI18n(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-placeholder'));});$('langBtn').textContent=lang==='es'?'EN':'ES';}
   document.addEventListener('click',function(ev){var el=ev.target.closest('[data-action]');if(!el)return;var a=el.getAttribute('data-action'),tg=el.getAttribute('data-target');
-    if(a==='nav'){document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.id==='sec-'+tg);});document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b===el);});if(tg==='docs')loadDocs();if(tg==='journal'&&!$('journalOut').textContent)$('journalOut').textContent=t('journalEmpty');return;}
-    if(a==='refresh'){fetchStatus();return;}
-    if(a==='lang'){lang=lang==='es'?'en':'es';localStorage.setItem('miniv.lang',lang);applyI18n();if(state.data)render(state.data);drawSpark();return;}
+    if(a==='nav'){go(tg);return;}
+    if(a==='refresh'){fetchStatus();schedule();return;}
+    if(a==='lang'){lang=lang==='es'?'en':'es';localStorage.setItem('miniv.lang',lang);applyI18n();if(state.data)render(state.data);drawSpark();applyRoute();schedule();return;}
     if(a==='token-save'){var v=$('token').value.trim();if(v){localStorage.setItem('miniv.adminToken',v);toast(t('tokSaved'),'ok');$('token').value='';if(state.data)render(state.data);}return;}
     if(a==='token-clear'){localStorage.removeItem('miniv.adminToken');toast(t('tokCleared'),'ok');if(state.data)render(state.data);return;}
     if(a==='restart-router'){confirmBox(t('confirmTitle'),t('restartConfirm'),function(){control('restart','router','router restart');});return;}
     if(a==='smoke'){confirmBox(t('confirmTitle'),t('smokeConfirm'),function(){var token=localStorage.getItem('miniv.adminToken');if(!token){toast(t('needCtrl'),'bad');return;}$('ctrlOut').hidden=false;$('ctrlOut').textContent=t('busy')+' smoke';api('POST','/api/smoke',null,token).then(function(d){$('ctrlOut').textContent=(d.output||'')+'\nrc='+d.rc;toast(d.ok?t('done'):t('failed'),d.ok?'ok':'bad');fetchStatus();}).catch(function(e){$('ctrlOut').textContent=JSON.stringify(e.data||{error:e.message},null,2);toast(t('failed')+' ('+e.message+')','bad');});});return;}
     if(a==='lane'){control(el.getAttribute('data-cmd'),tg.indexOf('service:')===0?tg:'lane:'+tg,tg);return;}
     if(a==='journal'){var u=$('journalUnit').value,n=parseInt($('journalN').value,10);$('journalOut').textContent=t('loading');api('GET','/api/journal?unit='+encodeURIComponent(u)+'&n='+n).then(function(d){$('journalOut').textContent=(d.lines||[]).join('\n')||t('empty');}).catch(function(e){$('journalOut').textContent=JSON.stringify(e.data||{error:e.message},null,2);});return;}
+    if(a==='copy'){copyText($('journalOut').textContent||'').then(function(){toast(t('copied'),'ok');},function(){toast(t('copyFail'),'bad');});return;}
+    if(a==='mrow'){state.openRows[tg]=!state.openRows[tg];if(!state.openRows[tg])delete state.openRows[tg];if(state.data)render(state.data);return;}
     if(a==='doc'){fetch('/docs/'+encodeURIComponent(tg),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(function(txt){showDoc(tg,txt);}).catch(function(e){toast(t('docsLoadErr')+': '+e.message,'bad');});return;}
-    if(a==='modal-close'){$('modal').classList.remove('on');pendingConfirm=null;return;}
-    if(a==='confirm'){$('modal').classList.remove('on');var f=pendingConfirm;pendingConfirm=null;if(f)f();return;}
+    if(a==='modal-close'){closeModal();return;}
+    if(a==='confirm'){var f=pendingConfirm;closeModal();if(f)f();return;}
   });
-  document.addEventListener('change',function(ev){if(ev.target.id==='pollSel'){var v=parseInt(ev.target.value,10);state.pollMs=v*1000;$('pollLabel').textContent=v>0?v+' s':t('pollPause').toLowerCase();schedule();}});
-  applyI18n();fetchStatus();schedule();loadDocs();
+  document.addEventListener('change',function(ev){if(ev.target.id==='pollSel'){var v=parseInt(ev.target.value,10);state.pollMs=v*1000;schedule();}});
+  window.addEventListener('hashchange',applyRoute);
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){$('modal').classList.remove('on');pendingConfirm=null;return;}if(ev.target.matches('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;if(ev.key>='1'&&ev.key<='7'){go(VIEWS[+ev.key-1]);return;}if(ev.key==='r'||ev.key==='R'){fetchStatus();schedule();}});
+  setInterval(updateNextIn,1000);
+  applyI18n();applyRoute();fetchStatus();schedule();
 })();
 </script>
 </body>

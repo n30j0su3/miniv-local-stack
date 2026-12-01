@@ -1,0 +1,268 @@
+{
+ "schemaVersion": 2,
+ "title": "Design System: MiniV Stack Home",
+ "extensions": {
+  "colorMeta": {
+   "bezel": {
+    "role": "neutral",
+    "displayName": "Bezel",
+    "canonical": "#15181b",
+    "tonalRamp": [
+     "#070809",
+     "#0b0d0e",
+     "#101315",
+     "#15181b",
+     "#1c2024",
+     "#2a3036",
+     "#3a424a",
+     "#4d5761"
+    ]
+   },
+   "well": {
+    "role": "neutral",
+    "displayName": "Well",
+    "canonical": "#0a0c0e",
+    "tonalRamp": [
+     "#050607",
+     "#08090b",
+     "#0a0c0e",
+     "#0f1215",
+     "#161a1e",
+     "#1f2429",
+     "#2b3137",
+     "#39414a"
+    ]
+   },
+   "vfd": {
+    "role": "neutral",
+    "displayName": "VFD Mint-white",
+    "canonical": "#dff5ea",
+    "tonalRamp": [
+     "#12201b",
+     "#1d332b",
+     "#2c4d42",
+     "#417264",
+     "#5f9a86",
+     "#86c2ad",
+     "#b4e2d2",
+     "#dff5ea"
+    ]
+   },
+   "led-ok": {
+    "role": "primary",
+    "displayName": "LED Green",
+    "canonical": "#4ade80",
+    "tonalRamp": [
+     "#0a2a16",
+     "#0f4523",
+     "#176134",
+     "#1f8147",
+     "#2ba65c",
+     "#4ade80",
+     "#7cf0a4",
+     "#b4fbcf"
+    ]
+   },
+   "led-warn": {
+    "role": "secondary",
+    "displayName": "Amber",
+    "canonical": "#fbbf24",
+    "tonalRamp": [
+     "#2d2104",
+     "#4a3406",
+     "#6d4c09",
+     "#94660d",
+     "#c48a14",
+     "#fbbf24",
+     "#fcd467",
+     "#fee9b3"
+    ]
+   },
+   "led-bad": {
+    "role": "secondary",
+    "displayName": "Signal Red",
+    "canonical": "#ff6272",
+    "tonalRamp": [
+     "#2e0c11",
+     "#4d151c",
+     "#711f29",
+     "#9b2a37",
+     "#c93f4e",
+     "#ff6272",
+     "#ff95a0",
+     "#ffc9cf"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "headline": {
+    "displayName": "Headline",
+    "purpose": "The engraved name of the current view, one per view."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Leads, notes and alert copy; 72ch cap on leads."
+   },
+   "label": {
+    "displayName": "Legend",
+    "purpose": "Engraved uppercase legends on wells, readouts, meters and keys."
+   },
+   "data": {
+    "displayName": "Data",
+    "purpose": "Values, unit names, tables and raw output only."
+   }
+  },
+  "shadows": [
+   {
+    "name": "recess",
+    "value": "inset 0 1px 0 rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04), 0 1px 0 rgba(255,255,255,.05)",
+    "purpose": "Display wells: darker than the bezel, carved in."
+   },
+   {
+    "name": "key-raised",
+    "value": "inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(0,0,0,.6), 0 2px 0 #0b0d0f, 0 3px 7px rgba(0,0,0,.45)",
+    "purpose": "Keys at rest: a physical key standing proud of the bezel."
+   },
+   {
+    "name": "key-pressed",
+    "value": "inset 0 0 0 1px rgba(255,255,255,.07), inset 0 2px 0 rgba(255,255,255,.05), 0 0 0 #0b0d0f, 0 1px 2px rgba(0,0,0,.3)",
+    "purpose": "The current function key and :active."
+   },
+   {
+    "name": "lift",
+    "value": "inset 0 0 0 1px rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.6)",
+    "purpose": "Toast and modal box above the panel."
+   }
+  ],
+  "motion": [
+   {
+    "name": "view-on",
+    "value": "opacity .45 to 1 over 200ms ease-out",
+    "purpose": "View switch feedback; disabled under prefers-reduced-motion."
+   },
+   {
+    "name": "led-pulse",
+    "value": "opacity 1 to .45, 1.8s, while a poll is in flight",
+    "purpose": "The API LED reports that a request is running."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "readouts-2col",
+    "value": "1120px"
+   },
+   {
+    "name": "keys-horizontal",
+    "value": "920px"
+   },
+   {
+    "name": "phone",
+    "value": "520px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Key",
+   "kind": "button",
+   "refersTo": "key",
+   "description": "The only button shape on the panel: a raised machined key with an optional mono shortcut hint.",
+   "html": "<button class=\"ds-key\"><span class=\"ds-key-hint\">R</span>Actualizar</button>",
+   "css": ".ds-key{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 13px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(0,0,0,.6),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45)} .ds-key:hover{background:linear-gradient(180deg,#2a3036,#20252a)} .ds-key:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.7),0 0 0 #0b0d0f,0 1px 2px rgba(0,0,0,.4)} .ds-key:focus-visible{outline:2px solid #6ff59a;outline-offset:2px} .ds-key:disabled{opacity:.45;cursor:not-allowed;transform:none} .ds-key-hint{font:600 11px ui-monospace,Menlo,Consolas,monospace;color:#848d96}"
+  },
+  {
+   "name": "Danger key",
+   "kind": "button",
+   "refersTo": "key-danger",
+   "description": "Restart router: red LED lit on the key, tinted label, confirm dialog before running.",
+   "html": "<button class=\"ds-key ds-key-danger\"><span class=\"ds-led ds-led-bad\"></span>Reiniciar router (fail-closed)</button>",
+   "css": ".ds-key{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 13px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(0,0,0,.6),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45)} .ds-key-danger{color:#ffc2c8} .ds-key:focus-visible{outline:2px solid #6ff59a;outline-offset:2px} .ds-led{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.07)} .ds-led-bad{background:#ff6272;box-shadow:0 0 6px rgba(255,98,114,.55)}"
+  },
+  {
+   "name": "Function key",
+   "kind": "nav",
+   "refersTo": "key-pressed",
+   "description": "Navigation key: digit, attention LED, label; pressed state is the current view.",
+   "html": "<button class=\"ds-fkey ds-fkey-on\"><span class=\"ds-fkey-num\">3</span><span class=\"ds-led ds-led-bad\"></span><span class=\"ds-fkey-lbl\">Servicios y lanes</span></button>",
+   "css": ".ds-fkey{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 13px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(0,0,0,.6),0 2px 0 #0b0d0f,0 3px 7px rgba(0,0,0,.45)} .ds-fkey:hover{background:linear-gradient(180deg,#2a3036,#20252a)} .ds-fkey:focus-visible{outline:2px solid #6ff59a;outline-offset:2px} .ds-fkey-on{background:#24292e;transform:translateY(2px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 2px 0 rgba(255,255,255,.05),0 0 0 #0b0d0f,0 1px 2px rgba(0,0,0,.3)} .ds-fkey-num{font:600 11px ui-monospace,Menlo,Consolas,monospace;color:#848d96;min-width:18px} .ds-fkey-lbl{flex:1 1 auto} .ds-led{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.07)} .ds-led-bad{background:#ff6272;box-shadow:0 0 6px rgba(255,98,114,.55)}"
+  },
+  {
+   "name": "Well",
+   "kind": "card",
+   "refersTo": "well",
+   "description": "Recessed display well with an engraved legend header and a right-aligned caption.",
+   "html": "<section class=\"ds-well\"><header><span>Alertas</span><small>1 activa</small></header><div class=\"ds-well-body\">&nbsp;</div></section>",
+   "css": ".ds-well{background:#0a0c0e;border-radius:6px;box-shadow:inset 0 1px 0 rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.05);font-family:-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif} .ds-well>header{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font:600 11px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a7b0b8} .ds-well>header small{font:500 11px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;letter-spacing:.02em;text-transform:none;color:#848d96} .ds-well-body{padding:12px;color:#e9eef1;font-size:12.5px}"
+  },
+  {
+   "name": "Seven-segment readout",
+   "kind": "custom",
+   "refersTo": "well",
+   "description": "LED counter: lit mint segments on a 10% mint ghost; renders digits and IDLE / UP / DOWN.",
+   "html": "<div class=\"ds-readout\"><div class=\"ds-readout-lg\"><span>Decode</span><small>tok/s</small></div><svg class=\"ds-seg\" viewBox=\"0 0 102 50\" aria-label=\"decode tok por segundo\"><g fill=\"rgba(111,245,154,.10)\"><rect x=\"3\" y=\"8\" width=\"14\" height=\"4\"/><rect x=\"17\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"3\" y=\"23\" width=\"14\" height=\"4\"/><rect x=\"1\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"27\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"27\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"51\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"51\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"75\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"76\" y=\"38\" width=\"14\" height=\"4\"/><rect x=\"75\" y=\"8\" width=\"14\" height=\"4\"/><rect x=\"74\" y=\"23\" width=\"14\" height=\"4\"/></g><g fill=\"#6ff59a\"><rect x=\"3\" y=\"8\" width=\"14\" height=\"4\"/><rect x=\"17\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"3\" y=\"23\" width=\"14\" height=\"4\"/><rect x=\"1\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"27\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"51\" y=\"9\" width=\"4\" height=\"15\"/><rect x=\"51\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"75\" y=\"26\" width=\"4\" height=\"15\"/><rect x=\"76\" y=\"38\" width=\"14\" height=\"4\"/><rect x=\"75\" y=\"8\" width=\"14\" height=\"4\"/></g></svg></div>",
+   "css": ".ds-readout{display:grid;gap:6px;padding:12px 12px 10px;background:#0a0c0e;border-radius:6px;box-shadow:inset 0 1px 0 rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.04)} .ds-readout-lg{display:flex;justify-content:space-between;align-items:center;font:600 11px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a7b0b8} .ds-readout-lg small{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;text-transform:none;color:#848d96} .ds-seg{display:block;height:50px;width:100%} .ds-seg g:last-child{filter:drop-shadow(0 0 3px rgba(111,245,154,.55))}"
+  },
+  {
+   "name": "Alert row",
+   "kind": "custom",
+   "refersTo": "well",
+   "description": "LED, sentence in the sans, and a key to the view that fixes it.",
+   "html": "<div class=\"ds-alert\"><span class=\"ds-led ds-led-bad\"></span><span class=\"ds-alert-t\">miniv-daily-smoke.service en failed</span><button class=\"ds-alert-key\">Ver servicios</button></div>",
+   "css": ".ds-alert{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font:12.5px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:#ffd0d5;background:#0a0c0e} .ds-alert-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere} .ds-alert-key{padding:4px 9px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 11.5px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 0 #0b0d0f} .ds-alert-key:focus-visible{outline:2px solid #6ff59a;outline-offset:2px} .ds-led{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto} .ds-led-bad{background:#ff6272;box-shadow:0 0 6px rgba(255,98,114,.55)}"
+  },
+  {
+   "name": "Select",
+   "kind": "input",
+   "refersTo": "key",
+   "description": "Selects share the key shape.",
+   "html": "<label class=\"ds-sel-wrap\"><span class=\"ds-legend\">Unidad</span><select class=\"ds-sel\"><option>miniv-router.service</option></select></label>",
+   "css": ".ds-sel-wrap{display:inline-grid;gap:4px;font-family:-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif} .ds-legend{font:600 11px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#848d96} .ds-sel{padding:6px 10px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 13px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(0,0,0,.6),0 2px 0 #0b0d0f} .ds-sel:focus-visible{outline:2px solid #6ff59a;outline-offset:2px}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The front panel of the machine",
+  "overview": "MiniV Stack Home is not a SaaS dashboard; it is the front panel of a rack unit that happens to live in a browser. A matte graphite bezel holds recessed display wells, engraved legends, LED indicators and function keys. The operator glances at it the way they glance at a faceplate: LEDs first, then the counters, then the body of data underneath. Density is welcome, decoration is not.",
+  "keyCharacteristics": [
+   "Alerts come before metrics; the question is \"is it OK, and if not, what do I do?\"",
+   "LEDs (green / amber / red / unlit) are the only saturated colors on the panel.",
+   "Seven-segment counters and VFD words for the four headline readouts; segmented LED bars for ratios.",
+   "Navigation as function keys with a number and an attention LED; the keyboard digits 1-7 do the same.",
+   "Monospace is reserved for data and measurements; prose and controls use the system sans."
+  ],
+  "rules": [
+   {
+    "name": "The Lit Means Something Rule",
+    "body": "A glow belongs only to a lit LED, a lit segment or a VFD readout, capped at 8px. Nothing else glows.",
+    "section": "colors"
+   },
+   {
+    "name": "The Three Lights Rule",
+    "body": "Status is expressed with exactly three LED colors plus unlit. No fourth status hue, no gradients between them.",
+    "section": "colors"
+   },
+   {
+    "name": "The Mono Is Measurement Rule",
+    "body": "Monospace appears only where a value, a unit or raw output is shown. Sentences are never set in mono.",
+    "section": "typography"
+   },
+   {
+    "name": "The Carve, Don't Decorate Rule",
+    "body": "Every shadow either recesses a well or raises a key. A shadow that does neither is removed.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "Do put alerts above every metric and give each alert a key to the view that fixes it.",
+   "Do show idle as idle (IDLE on the counter, an explanatory empty trace); never invent movement.",
+   "Do keep one view visible at a time and encode it in the hash.",
+   "Do use the mono stack only for values, units and raw output."
+  ],
+  "donts": [
+   "Don't add a fourth status color, a gradient between states, or a glow on anything that is not lit.",
+   "Don't nest a well inside a well or add a colored border to a card.",
+   "Don't enable a control when the API reports control OFF, and never skip the confirm dialog or the server-side guards.",
+   "Don't load any resource from a CDN; the panel is served from the local Health API only."
+  ]
+ },
+ "generatedAt": "2026-12-01T18:01:14+00:00"
+}

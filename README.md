@@ -144,6 +144,12 @@ systemd con reinicios, guardas de reinicio (lock / lease / slot ocupado), host y
 runbooks del prefix. Todo sale de `/api/status` (router `/health`, `/props`, `/v1/models`, `/slots`, `/metrics`; nada simulado);
 ES/EN; sin CDN ni recursos remotos; `escapeHtml` en todo valor interpolado.
 
+Diseñado como el **panel frontal de la máquina** (`PRODUCT.md`, `DESIGN.md`): franja de estado con LEDs, teclas de función
+(1–7 en el teclado, vista actual en el hash de la URL `#/router`, `#/guards`…) y una sola vista visible a la vez. La vista
+Panel responde primero a «¿está sano el stack y, si no, qué hago?»: alertas arriba (con salto a la vista que lo resuelve),
+contadores de 7 segmentos (modelos cargados, decode tok/s, slots ocupados, prefill tok/s), medidores LED de RAM/VRAM,
+traza de decode y la tabla de unidades con reinicios.
+
 **Administrable por opt-in, fail-closed.** Por defecto la API es read-only. Para habilitar las acciones (reiniciar
 router, smoke, start/stop/restart de lanes) desde el panel:
 
