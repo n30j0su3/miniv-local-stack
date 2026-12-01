@@ -9,7 +9,10 @@ lugar de contra él. Son ejemplos funcionales: adapta ids de lane/puertos a tu `
 | `extensions/miniv-request-governor.ts` | poda requests antes de enviarlas (74/74 aceptadas en el audit; solo 2 podas de 4.5 KB) | — |
 | `extensions/miniv-action-guard.ts` + `lib/miniv-action-guard-core.ts` | guardrails del agente: `LOOP_GUARD_TRIPPED`, `HANDOFF_REQUIRED`, `ARTIFACT_PROGRESS_GUARD` | `maxIdenticalSession=5`, `maxToolCallsPerTurn=60`, `maxBashCallsPerTurn=24`, `advisoryAt=45` |
 | `extensions/miniv-session-ledger.ts` | ledger de sesión (turnos, `cacheRead`, `isError`) para auditorías | — |
-| `bin/miniv-daily-health`, `bin/miniv-daily-smoke` + `systemd/` | smoke diario **sin tokens** del stack Pi/router | requiere un wrapper `pi-production` en `~/.local/bin` |
+
+El smoke diario (`miniv-daily-smoke`) se retiró en 0.4.1: era *token-free* pero duplicaba el watchdog (cada 2 min) y el
+healthcheck (cada 5 min), y fallaba de forma permanente por un umbral de disco ya conocido. Los checks mecánicos del
+stack viven en `ops/systemd/`.
 
 ## Ajustes del cliente que evitaron muertes de sesión
 ```json

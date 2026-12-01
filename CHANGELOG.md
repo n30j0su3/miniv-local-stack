@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 — 2026-12-01
+
+### Cierre: sin smoke diario, proyecto público
+- **Fuera el smoke diario (`miniv-daily-smoke`).** Era *token-free* pero duplicaba el watchdog (cada 2 min) y el
+  healthcheck (cada 5 min), y llevaba semanas fallando de forma permanente por un umbral de disco ya conocido (disco al
+  89 % > 85 %): una unidad en `failed` cada día que nadie leía. Se retiran `integrations/pi/bin/miniv-daily-health`,
+  `bin/miniv-daily-smoke` y sus unidades `systemd/`. Los checks mecánicos del stack siguen en `ops/systemd/`.
+- El repositorio pasa a **público**: historial saneado (sin rutas privadas, IPs de LAN, secretos ni endpoints internos).
+
 ## 0.4.0 — 2026-12-01
 
 ### Command Center v7.1: servicios gestionables, recetas de modelos, nav fijo (feedback de QA)

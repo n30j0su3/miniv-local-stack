@@ -207,7 +207,7 @@
       "kind": "custom",
       "refersTo": "well",
       "description": "LED, sentence in the sans, and a key to the view that fixes it.",
-      "html": "<div class=\"ds-alert\"><span class=\"ds-led ds-led-bad\"></span><span class=\"ds-alert-t\">miniv-daily-smoke.service en failed</span><button class=\"ds-alert-key\">Ver servicios</button></div>",
+      "html": "<div class=\"ds-alert\"><span class=\"ds-led ds-led-bad\"></span><span class=\"ds-alert-t\">miniv-router-healthcheck.service en failed</span><button class=\"ds-alert-key\">Ver servicios</button></div>",
       "css": ".ds-alert{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);font:12.5px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:#ffd0d5;background:#0a0c0e} .ds-alert-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere} .ds-alert-key{padding:4px 9px;border:0;border-radius:6px;background:linear-gradient(180deg,#24292e,#1c2024);color:#e9eef1;font:600 11.5px -apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 0 #0b0d0f} .ds-alert-key:focus-visible{outline:2px solid #6ff59a;outline-offset:2px} .ds-led{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto} .ds-led-bad{background:#ff6272;box-shadow:0 0 6px rgba(255,98,114,.55)}"
     },
     {
