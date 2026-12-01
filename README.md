@@ -1,22 +1,63 @@
+<img src="docs/assets/hero.svg" alt="MiniV Local Stack — motor de inferencia local para agentes de código y chat de contexto largo, un proyecto de FreakingJSON" width="100%">
+
 # MiniV Local Stack
 
-Motor de inferencia local **llama.cpp (fork TurboQuant) + MiniV Router + Model Operator**, con instalación en
-**un comando por S.O.** y todo lo aprendido operándolo en producción (fixes, causas raíz, recetas medidas, guardrails).
+**Tu motor de inferencia local para agentes de código y chat de contexto largo — en un comando, sin nube y sin telemetría.**
 
-> Estado: **v0.2.0** — probado en producción en el host de referencia (Linux, AMD Ryzen AI Max 385 / Radeon 8050S,
-> 64 GB UMA, RADV Vulkan). Windows y macOS: instaladores incluidos, **aún no verificados en hardware** (ver
-> [Estado por plataforma](#estado-por-plataforma)). El motor se compila en tu máquina (~10–20 min).
+Un proyecto de **[FreakingJSON](https://freakingjson.com)** · [v0.4.1](https://github.com/n30j0su3/miniv-local-stack/releases/latest) · [MIT](LICENSE) · Linux · macOS · Windows
 
-```
-Linux / macOS
+[Resumen](#resumen-en-30-segundos) · [Inicio rápido](#inicio-rápido) · [Recetas medidas](recipes/README.md) · [Documentación](docs/) · [English](#english-summary)
+
+## Resumen en 30 segundos
+
+- **Qué es:** un stack local de inferencia en tres piezas — `llama.cpp` (fork TurboQuant + 5 parches propios), un **router
+  multi-modelo** en `127.0.0.1:9161` (un alias por modelo, sin reiniciar nada para cambiar) y un **Model Operator** que lo
+  mantiene vivo y barato: watchdog, healthchecks mecánicos sin LLM, snapshot de uso y lanes bajo demanda con GPU exclusiva.
+- **Para quién:** quien corre agentes de código (Pi, Hermes, OpenCode, cualquier cliente OpenAI-compatible) o chat de contexto
+  largo **en su propia máquina** — memoria unificada o GPU con VRAM suficiente. Los GGUF los pones tú; no se descarga nada.
+- **Qué obtienes:** un comando por S.O. que compila el motor con los flags medidos en producción, instala el router, el
+  **Command Center** en `http://127.0.0.1:8788` (KPIs reales, servicios, journal, runbooks) y las guardias que evitan los
+  incidentes que ya vivimos por ti ([¿por qué estos ajustes?](#por-qué-estos-ajustes-lo-que-duele-sin-ellos)).
+- **Requisitos:** `git`, `cmake ≥ 3.21`, toolchain C/C++, SDK/headers Vulkan (el installer instala los paquetes) y una GPU con
+  driver Vulkan 1.3+ — o `--backend cpu`. El motor se compila en tu máquina: ~10–20 min.
+- **Estado:** **v0.4.1** — probado en producción en el host de referencia (Linux, AMD Radeon 8050S, 64 GB UMA, RADV Vulkan) y
+  verificado end-to-end en CPU desde un clone limpio. Windows y macOS traen installer, **aún no verificados en hardware**
+  ([Estado por plataforma](#estado-por-plataforma)).
+
+## Inicio rápido
+
+**1) Instala** (compila el motor; en Linux arranca el router y espera a `/health`):
+
+```bash
+# Linux / macOS
 curl -fsSL https://raw.githubusercontent.com/n30j0su3/miniv-local-stack/main/install.sh | bash
+```
 
-Windows (PowerShell como administrador)
+```powershell
+# Windows 10/11 (PowerShell como administrador)
 powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/n30j0su3/miniv-local-stack/main/install.ps1 | iex"
 ```
 
-Opcionales: `--lanes` (lanes bajo demanda con custodia exclusiva de GPU) · `--wiki-llm` (Wiki-LLM en `:9120`) ·
-`--librarian` (Local Librarian MCP) · `--models-dir DIR` · `--no-build` · `--no-start` · `--dry-run` · `--help`.
+**2) Apunta el preset a tu modelo** — edita la ruta del `.gguf` del alias `default-35b-moe-q6` y reinicia el router:
+
+```bash
+nano ~/.local/share/miniv-stack/router/miniv-router-models.ini    # Linux / macOS
+# Windows: %LOCALAPPDATA%\miniv-stack\router\miniv-router-models.ini
+systemctl --user restart miniv-router                             # Linux (Windows: start-router.cmd)
+```
+
+**3) Prueba** — tu cliente OpenAI-compatible apunta a `http://127.0.0.1:9161/v1`:
+
+```bash
+curl -s http://127.0.0.1:9161/v1/models | head -c 400; echo
+curl http://127.0.0.1:9161/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"default-35b-moe-q6","messages":[{"role":"user","content":"hola"}]}'
+~/.local/bin/miniv-router-smoke                                      # /health, /props, /v1/models por alias
+```
+
+Abre **http://127.0.0.1:8788** para el Command Center. Opcionales del installer: `--lanes` (lanes bajo demanda con custodia
+exclusiva de GPU) · `--wiki-llm` (Wiki-LLM en `:9120`) · `--librarian` (Local Librarian MCP) · `--models-dir DIR` ·
+`--no-build` · `--no-start` · `--dry-run` · `--help`.
 
 ---
 
@@ -53,26 +94,12 @@ Opcional: **recetas medidas** (`recipes/`), **Pi/Hermes integrations** (`integra
 
 Detalles y evidencia en [`docs/lessons-2026-11-30.md`](docs/lessons-2026-11-30.md) y [`docs/operations.md`](docs/operations.md).
 
-## Instalación
+## Instalación (detalle)
 
 Requisitos: `git`, `cmake ≥ 3.21`, toolchain C/C++, Vulkan SDK/headers (Linux: `libvulkan-dev` + `glslang`; el
 installer instala los paquetes en apt/dnf/pacman/zypper/brew) y una GPU con driver Vulkan 1.3+. Archivos GGUF los
 pones tú (no se descarga nada).
 
-```bash
-# 1) instalar (compila el motor; en Linux arranca el router y espera /health)
-curl -fsSL https://raw.githubusercontent.com/n30j0su3/miniv-local-stack/main/install.sh | bash
-
-# 2) apuntar el preset a tu modelo (ruta del .gguf) y reiniciar
-edit ~/.local/share/miniv-stack/router/miniv-router-models.ini
-systemctl --user restart miniv-router
-
-# 3) probar
-curl -s http://127.0.0.1:9161/v1/models | head -c 400; echo
-curl http://127.0.0.1:9161/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"default-35b-moe-q6","messages":[{"role":"user","content":"hola"}]}'
-~/.local/bin/miniv-router-smoke
-```
 
 Con todo lo opcional: `... | bash -s -- --models-dir ~/models --lanes --wiki-llm --librarian`.
 
@@ -215,12 +242,16 @@ python3 scripts/verify-sanitized.py        # gate pre-publish: rutas privadas, h
 
 ## English (summary)
 
-MiniV Local Stack = patched `llama.cpp` (TurboQuant fork + 5 production patches) + multi-model router presets +
-the Model Operator scripts that keep it healthy without spending a single LLM token (watchdog, non-LLM healthchecks,
+MiniV Local Stack (by [FreakingJSON](https://freakingjson.com)) = patched `llama.cpp` (TurboQuant fork + 5 production
+patches) + multi-model router presets + the Model Operator scripts that keep it healthy without spending a single LLM token (watchdog, non-LLM healthchecks,
 usage snapshots, exclusive-GPU on-demand lanes). One-command installers for Linux/macOS (`install.sh`) and Windows
 (`install.ps1`); optional measured recipes, Pi/Hermes integrations, Local Librarian MCP and Wiki-LLM. Everything in
 `docs/` comes from production incidents and their root causes (prompt-cache eviction, LRU evicting loading models,
 over-strict agent guardrails, 100-min lane runtime cap, LLM-based health checks evicting caches).
+
+---
+
+**MiniV Local Stack** es un proyecto de [FreakingJSON](https://freakingjson.com) · MIT · hecho en producción, documentado incidente a incidente.
 
 ## Licencia
 

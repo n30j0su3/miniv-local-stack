@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-label="MiniV Local Stack, por FreakingJSON: motor de inferencia local para agentes de código y chat de contexto largo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07070d"/>
+      <stop offset="0.55" stop-color="#0a0f1c"/>
+      <stop offset="1" stop-color="#06121a"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="die" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06b6d4" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#f2fc9e" stop-opacity="0.10"/>
+    </linearGradient>
+    <radialGradient id="fade" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.45" stop-color="#fff"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <mask id="gridMask"><rect width="1600" height="520" fill="url(#fade)"/></mask>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#06b6d4" stroke-opacity="0.11" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="42"/></filter>
+  </defs>
+
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <rect width="1600" height="520" fill="url(#grid)" mask="url(#gridMask)"/>
+  <ellipse cx="1230" cy="260" rx="430" ry="240" fill="#06b6d4" opacity="0.17" filter="url(#soft)"/>
+  <ellipse cx="1390" cy="170" rx="220" ry="150" fill="#f2fc9e" opacity="0.10" filter="url(#soft)"/>
+  <ellipse cx="360" cy="440" rx="380" ry="150" fill="#06b6d4" opacity="0.10" filter="url(#soft)"/>
+
+  <!-- chip (square, pins on 4 sides) -->
+  <g transform="translate(30,0)">
+    <g fill="#1e293b" stroke="#06b6d4" stroke-opacity="0.7" stroke-width="1">
+      <rect x="1118" y="76" width="28" height="14" rx="3"/><rect x="1168" y="76" width="28" height="14" rx="3"/>
+      <rect x="1218" y="76" width="28" height="14" rx="3"/><rect x="1268" y="76" width="28" height="14" rx="3"/>
+      <rect x="1318" y="76" width="28" height="14" rx="3"/><rect x="1368" y="76" width="28" height="14" rx="3"/>
+      <rect x="1118" y="430" width="28" height="14" rx="3"/><rect x="1168" y="430" width="28" height="14" rx="3"/>
+      <rect x="1218" y="430" width="28" height="14" rx="3"/><rect x="1268" y="430" width="28" height="14" rx="3"/>
+      <rect x="1318" y="430" width="28" height="14" rx="3"/><rect x="1368" y="430" width="28" height="14" rx="3"/>
+      <rect x="1076" y="140" width="14" height="28" rx="3"/><rect x="1076" y="212" width="14" height="28" rx="3"/>
+      <rect x="1076" y="284" width="14" height="28" rx="3"/><rect x="1076" y="356" width="14" height="28" rx="3"/>
+      <rect x="1430" y="140" width="14" height="28" rx="3"/><rect x="1430" y="212" width="14" height="28" rx="3"/>
+      <rect x="1430" y="284" width="14" height="28" rx="3"/><rect x="1430" y="356" width="14" height="28" rx="3"/>
+    </g>
+    <rect x="1090" y="90" width="340" height="340" rx="24" fill="#0a0a0f" stroke="#06b6d4" stroke-opacity="0.6" stroke-width="2"/>
+    <!-- traces -->
+    <g fill="none" stroke="#22d3ee" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round">
+      <path d="M1180 150V90"/><path d="M1260 150V90"/><path d="M1340 150V90"/>
+      <path d="M1180 370V430"/><path d="M1260 370V430"/><path d="M1340 370V430"/>
+      <path d="M1150 190H1090"/><path d="M1150 330H1090"/>
+      <path d="M1370 190H1430"/><path d="M1370 330H1430"/>
+    </g>
+    <g fill="#f2fc9e" filter="url(#glow)">
+      <circle cx="1180" cy="120" r="3.5"/><circle cx="1340" cy="120" r="3.5"/><circle cx="1260" cy="400" r="3.5"/>
+      <circle cx="1120" cy="190" r="3.5"/><circle cx="1400" cy="330" r="3.5"/>
+    </g>
+    <!-- die -->
+    <rect x="1150" y="150" width="220" height="220" rx="14" fill="url(#die)" stroke="#67e8f9" stroke-opacity="0.75" stroke-width="1.5"/>
+    <rect x="1205" y="205" width="110" height="110" rx="10" fill="#07070d" stroke="#f2fc9e" stroke-opacity="0.55" stroke-width="1.2"/>
+    <g fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.2">
+      <circle cx="1260" cy="260" r="40" stroke-dasharray="4 5"/>
+      <circle cx="1260" cy="260" r="24" stroke-dasharray="3 4"/>
+    </g>
+    <g filter="url(#glow)">
+      <circle cx="1260" cy="260" r="6" fill="#ffffff"/>
+      <circle cx="1296" cy="245" r="4.5" fill="#f2fc9e"/>
+      <circle cx="1232" cy="281" r="4.5" fill="#f2fc9e"/>
+      <circle cx="1276" cy="238" r="3.5" fill="#67e8f9"/>
+    </g>
+    <!-- router orbit: model nodes -->
+    <circle cx="1260" cy="260" r="175" fill="none" stroke="#06b6d4" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="2 6"/>
+    <g filter="url(#glow)">
+      <circle cx="1260" cy="85" r="5" fill="#67e8f9"/><circle cx="1088" cy="342" r="5" fill="#67e8f9"/><circle cx="1432" cy="342" r="5" fill="#67e8f9"/>
+    </g>
+  </g>
+
+  <!-- brand row -->
+  <rect x="96" y="104" width="6" height="26" rx="2" fill="#22d3ee"/>
+  <text x="116" y="124" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="5" fill="#cbd5e1">FREAKINGJSON</text>
+  <circle cx="304" cy="119" r="4" fill="#f2fc9e" filter="url(#glow)"/>
+
+  <!-- title -->
+  <text x="92" y="232" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="104" font-weight="800" letter-spacing="2" fill="#f8fafc">MINIV</text>
+  <text x="92" y="326" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="104" font-weight="800" letter-spacing="2" fill="url(#title)" filter="url(#glow-soft)">LOCAL STACK</text>
+
+  <!-- tagline -->
+  <text x="96" y="374" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="600" fill="#e2e8f0">Inferencia local para agentes de código y chat de contexto largo.</text>
+  <text x="96" y="402" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#94a3b8">llama.cpp TurboQuant · MiniV Router · Model Operator · sin nube · sin telemetría</text>
+
+  <!-- pills: one filled version badge + outlined facts -->
+  <g font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.5">
+    <rect x="96" y="428" width="84" height="28" rx="14" fill="#06b6d4"/>
+    <text x="138" y="447" text-anchor="middle" fill="#04141a">v0.4.1</text>
+    <rect x="190" y="428" width="58" height="28" rx="14" fill="#0a0a0f" stroke="#475569"/>
+    <text x="219" y="447" text-anchor="middle" fill="#cbd5e1">MIT</text>
+    <rect x="258" y="428" width="214" height="28" rx="14" fill="#0a0a0f" stroke="#475569"/>
+    <text x="365" y="447" text-anchor="middle" fill="#cbd5e1">Linux · macOS · Windows</text>
+    <rect x="482" y="428" width="264" height="28" rx="14" fill="#0a0a0f" stroke="#475569"/>
+    <text x="614" y="447" text-anchor="middle" fill="#cbd5e1">un comando por sistema operativo</text>
+  </g>
+</svg>

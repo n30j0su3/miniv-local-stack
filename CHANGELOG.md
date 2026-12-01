@@ -1,5 +1,15 @@
 # Changelog
 
+## Sin publicar (main)
+
+### README: resumen rápido, marca FreakingJSON e inicio rápido claro
+- **Portada con imagen y marca.** Hero SVG original (`docs/assets/hero.svg`, sin recursos remotos ni librerías) con la
+  paleta de FreakingJSON; el README abre con un **resumen en 30 segundos** (qué es / para quién / qué obtienes /
+  requisitos / estado) y un **inicio rápido de 3 pasos** (instalar → apuntar el preset al `.gguf` → probar), antes de
+  los detalles. El estado de la cabecera pasa de `v0.2.0` (obsoleto) a `v0.4.1`.
+- **El gate `scripts/verify-sanitized.py` permite la marca pública FreakingJSON** (`freakingjson.com`); el resto de
+  nombres internos, rutas privadas, IPs, hosts y credenciales siguen bloqueados. Sin cambios de código funcional.
+
 ## 0.4.1 — 2026-12-01
 
 ### Cierre: sin smoke diario, proyecto público

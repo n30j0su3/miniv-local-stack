@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Pre-publish gate: fail if the public tree contains private paths, hostnames, IPs, credentials or internal names.
 
+The public brand (FreakingJSON) is allowed; private project/client names are not.
+
     python3 scripts/verify-sanitized.py [repo-dir]
 Exit 0 = clean. Exit 1 = leaks (listed). Patterns live here so the gate is reviewable in the repo itself.
 """
@@ -17,7 +19,8 @@ PATTERNS = {
     "private_home_path": r"/home/(?!__HOME__)[a-z0-9_]+/",
     "lan_ip": r"\b(?:10|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b",
     "hostname": r"\b[a-z0-9]+-(?:CORSAIR|WORKSTATION|AI)-[A-Z0-9-]+\b",
-    "internal_name": r"\b(?:freakingjson|pithagoras|maaji|qwopus|jackrong|postiz|qwen-agentworld)\b",
+    # private projects/clients stay blocked; the FreakingJSON brand is public (freakingjson.com) and allowed since 0.4.1
+    "internal_name": r"\b(?:pithagoras|maaji|qwopus|jackrong|postiz|qwen-agentworld)\b",
     "private_codename": r"\bN30\b|escalate_n30|\"n30\"",
     "email_private_domain": r"@[a-z0-9.-]*\.local\b|@freakingjson",
     "secret_token": r"(?i)\b(?:sk|pk|ghp|gho|xox[bp]|hf)_[A-Za-z0-9]{16,}\b|\bAKIA[0-9A-Z]{16}\b",
