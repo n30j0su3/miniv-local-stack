@@ -224,6 +224,22 @@ class HealthApiTest(unittest.TestCase):
         finally:
             f.unlink(missing_ok=True)
 
+    def test_presets_plain_sections_skip_global(self):
+        self.start(False)
+        ini = self.prefix / "router/miniv-router-models.ini"
+        orig = ini.read_text()
+        ini.write_text("[*]\nthreads = 7\n\n[default-35b-moe-q6]\nmodel=__MINIV_MODELS_DIR__/a.gguf\nalias=default\nctx-size=131072\n\n"
+                       "[architect-35b-q6]\nmodel=/mnt/models/b.gguf\n")
+        try:
+            d = json.loads(self.req("GET", "/api/status")[1])
+            self.assertEqual([p["name"] for p in d["presets"]], ["default-35b-moe-q6", "architect-35b-q6"])
+            self.assertEqual(d["presets"][0]["alias"], "default")
+            self.assertIn("<models>", d["presets"][0]["model_path"])
+            self.assertEqual(d["presets"][0]["ctx"], "131072")
+            self.assertEqual(d["presets"][1]["model_path"], "/mnt/models/b.gguf")
+        finally:
+            ini.write_text(orig)
+
     def test_health_compat_shape(self):
         self.start(False)
         code, body = self.req("GET", "/health")

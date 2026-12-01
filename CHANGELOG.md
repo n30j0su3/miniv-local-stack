@@ -11,7 +11,9 @@
   temporales, `--no-engine --no-deps --no-start`, API read-only con el bus de usuario real).
 - `/api/status` y `/health`: `failed` solo contiene unidades de este stack (`miniv-*`, `wiki-llm`, `local-librarian-mcp`);
   los fallos ajenos del host van en `other_failed` (el SPA los lista como "host: N failed") y ya no degradan el estado.
-- Tests: 42 (Health API 16 incl. bind y scope de failed, SPA estático 6, detector 11, lanes 9).
+- `presets()`: acepta secciones de modelo con nombre plano (`[alias]`, como el template y los ini reales de llama-server) además de
+  `[model:alias]`, y omite `[*]` (global) — antes el panel de presets salía vacío con un ini real.
+- Tests: 43 (Health API 17 incl. bind, scope de failed y presets, SPA estático 6, detector 11, lanes 9).
 
 ## 0.2.0 — 2026-12-01
 

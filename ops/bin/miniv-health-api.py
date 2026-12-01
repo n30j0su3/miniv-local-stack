@@ -152,7 +152,7 @@ class App:
             return []
         out = []
         for sec in cp.sections():
-            if not sec.startswith("model:"):
+            if sec == "*" or not cp.has_option(sec, "model"):  # [*] is the global section; model sections carry model=
                 continue
             g = cp.options(sec)
 
@@ -161,7 +161,7 @@ class App:
 
             path = get("model")
             out.append({
-                "name": sec.split(":", 1)[1], "alias": get("alias"),
+                "name": sec.split(":", 1)[1] if sec.startswith("model:") else sec, "alias": get("alias"),
                 "model_file": os.path.basename(path.replace("__MINIV_MODELS_DIR__", "<models>")) if path else "",
                 "model_path": path.replace("__MINIV_MODELS_DIR__", "<models>"), "ctx": get("ctx-size"), "cache_type_k": get("cache-type-k"),
                 "cache_type_v": get("cache-type-v"), "spec_type": get("spec-type"), "reasoning_budget": get("reasoning-budget"), "n_gpu_layers": get("n-gpu-layers"),
