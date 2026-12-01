@@ -17,6 +17,9 @@ Primera publicación consolidada del stack local de inferencia de MiniV.
 - Drop-in `zz-cache-ram.conf` (`--cache-ram 4096 --decision-seqs 12`) y envelope de lane `RuntimeMaxUSec=4h`.
 
 ### Installer
+- Hardening del `uninstall.sh`: `--help` real, opción desconocida → rc=2, se niega (rc=3) si el stack no está instalado en `$PREFIX`
+  (salvo `--force`), no toca `wiki-llm.service`/`local-librarian-mcp.service` ajenas, **restaura los backups `.bak-<ts>`**
+  que hizo el installer y solo borra symlinks que apunten a `$PREFIX`. `--version` del motor capturado de stderr.
 - `install.sh` (Linux/macOS) en un comando, con `--dry-run`, `--lanes`, `--wiki-llm`, `--librarian`.
 - `install.ps1` (Windows): build Vulkan + tarea de logon + `start-router.cmd`.
 - `scripts/uninstall.sh`, `scripts/verify-sanitized.py` (gate anti-fugas).

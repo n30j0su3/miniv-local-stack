@@ -84,7 +84,7 @@ pisa tu `miniv-router-models.ini` en reinstalaciones. Desinstalar: `scripts/unin
 
 | Plataforma | Installer | Verificado |
 |---|---|---|
-| Linux (systemd, Vulkan) | `install.sh` | ✅ producción (host de referencia); `--dry-run` y sin-compilar verificados en otro host Linux |
+| Linux (systemd, Vulkan) | `install.sh` | ✅ producción en host de referencia (Vulkan). En un segundo host Linux sin SDK Vulkan se verificó end-to-end desde un clone limpio: clone del fork, `git am` de los 5 parches, build `--backend cpu` con UI, instalación de 64 archivos/19 units, `--help` del binario con `--decision-seqs`, y uninstall completo (incluida restauración de unidades ajenas respaldadas). El build Vulkan desde cero en host limpio sigue pendiente |
 | Windows 10/11 (Vulkan) | `install.ps1` (tarea de logon, `start-router.cmd`) | ⚠️ no verificado en hardware — reporta |
 | macOS (Metal experimental / Vulkan+MoltenVK) | `install.sh --backend metal` | ⚠️ no verificado en hardware — reporta |
 
