@@ -141,4 +141,7 @@ over-strict agent guardrails, 100-min lane runtime cap, LLM-based health checks 
 ## Licencia
 
 MIT (ver `LICENSE`). El motor es llama.cpp / fork TurboQuant bajo su propia licencia MIT; este repositorio solo
-distribuye parches, configuración y scripts. Los modelos GGUF no están incluidos y cada uno tiene su propia licencia.
+distribuye parches, configuración y scripts (el installer clona y compila upstream en tu máquina). Componentes
+opcionales de terceros conservan su licencia: MkDocs (BSD-3-Clause) y MkDocs Material (MIT) se instalan desde PyPI
+para Wiki-LLM. Las extensiones de Pi en `integrations/pi` son código original bajo esta misma licencia MIT. Los
+modelos GGUF no están incluidos y cada uno tiene su propia licencia.

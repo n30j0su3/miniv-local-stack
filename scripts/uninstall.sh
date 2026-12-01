@@ -10,6 +10,7 @@ for u in miniv-router.service miniv-router-healthcheck.timer miniv-router-health
          miniv-router-watchdog.timer miniv-router-watchdog.service miniv-router-usage-snapshot.timer \
          miniv-router-usage-snapshot.service miniv-lane-scorecard.timer miniv-lane-scorecard.service \
          miniv-health-api.service miniv-flash-lane-preflight.service miniv-flash-container-gate.service \
+         miniv-flash-next@.service miniv-lane@.service \
          wiki-llm.service local-librarian-mcp.service; do
   systemctl --user disable --now "$u" >/dev/null 2>&1 || true
   rm -f "$UNITS/$u" "$UNITS/$u.bak-"* 2>/dev/null || true

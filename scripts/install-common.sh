@@ -155,7 +155,7 @@ if [[ "$DO_BUILD" == "1" ]]; then
   ( cd "$ENGINE_SRC" && cmake -S . -B "$BUILD_DIR" $CMAKE_ARGS $EXTRA_CMAKE && cmake --build "$BUILD_DIR" --config Release -j "$JOBS" ) >"$PREFIX/engine/build.log" 2>&1 \
     || { tail -n 40 "$PREFIX/engine/build.log"; die "engine build failed (full log: $PREFIX/engine/build.log)"; }
   [[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] || die "llama-server not produced"
-  info "$("$ENGINE_SRC/$BUILD_DIR/bin/llama-server" --version 2>/dev/null | head -n 1)"
+  info "$("$ENGINE_SRC/$BUILD_DIR/bin/llama-server" --version 2>&1 | head -n 1)"
 fi
 [[ -x "$ENGINE_SRC/$BUILD_DIR/bin/llama-server" ]] || die "engine binary missing: $ENGINE_SRC/$BUILD_DIR/bin/llama-server (run without --no-build)"
 
