@@ -1,0 +1,12 @@
+[Unit]
+Description=MiniV Health API for Stack Home
+After=network.target docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 __MINIV_STACK_HOME__/bin/miniv-health-api.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

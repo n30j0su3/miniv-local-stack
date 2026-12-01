@@ -1,0 +1,12 @@
+[Unit]
+Description=MiniV daily token-free Pi/router/storage health
+After=miniv-router.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/miniv-daily-health
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=__MINIV_STACK_HOME__/state/smoke %h/.local/state/miniv-diskmon

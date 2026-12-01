@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Fail-closed Flash-Next recipe preflight; no model load."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = Path('__MINIV_STACK_HOME__/lanes')
+CONFIG = BASE / 'config/miniv-lanes.json'
+STATE = BASE / 'state/flash-next-preflight.json'
+EXPECTED_HEAD = 'a02f19bb8695a85f4f301994e0779e049c43c0cf'
+EXPECTED_BINARY_SHA = '3fe5b048684d67e5c828b0187689cd4df008601f6434fcae38e36e6c57b05e66'
+EXPECTED_TRACE_SHA = '5cf3d33b35e8d18f34dab66c31076765ea8696364806f2945313d4091b18c6e0'
+EXPECTED_PAGES = '16231920'
+LANE = sys.argv[1] if len(sys.argv) > 1 else 'qwen38-flash-next-fast'
+TRACE = Path('__MINIV_STACK_HOME__/router/profiles/qwen38-flash-next-trace.csv')
+BINARY = Path('__MINIV_STACK_HOME__/engine/codacus/build-vk/bin/llama-server')
+REPO = Path('__MINIV_STACK_HOME__/engine/codacus')
+def certified_sequence(ctx: str, slots: str) -> list[str]:
+    return [
+        '--moe-cache-profile', str(TRACE), '--moe-cache-slots', slots,
+        '--load-mode', 'mmap', '--lazy-mode', 'on', '--fit', 'on', '--fit-target', '4096',
+        '-c', ctx, '-b', '512', '-ub', '256', '-t', '7', '--parallel', '1',
+        '--jinja', '--flash-attn', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0',
+        '--spec-type', 'draft-mtp', '--spec-draft-n-max', '2', '--spec-draft-n-min', '1',
+        '--cache-reuse', '256', '--metrics', '--slots',
+    ]
+
+
+def real_work_sequence(alias: str, ctx: str = '65536', nomtp: bool = False) -> list[str]:
+    """Certified q8/q8 + fit6144 recipe at an explicit context."""
+    out = [
+        '--alias', alias,
+        '--load-mode', 'mmap', '--lazy-mode', 'on', '--fit', 'on', '--fit-target', '6144',
+        '-c', ctx, '-b', '512', '-ub', '256', '-t', '7', '--parallel', '1',
+        '--jinja', '--flash-attn', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0',
+    ]
+    return out + (['--spec-type', 'none'] if nomtp else
+                  ['--spec-type', 'draft-mtp', '--spec-draft-n-max', '3', '--spec-draft-n-min', '1'])
+
+EXPECTED_RECIPES = {
+    'qwen38-flash-next-fast': {
+        'ctx': 65536,
+        'label': 'certified-64k-expert-cache-max-speed',
+        'sequence': certified_sequence('65536', '32'),
+    },
+    'qwen38-flash-next-96k': {
+        'ctx': 98304,
+        'label': 'experimental-96k-nomtp-canary',
+        'sequence': real_work_sequence('qwen38-flash-next-96k', '98304', nomtp=True),
+    },
+    'qwen38-flash-next-expert-cache-64k': {
+        'ctx': 65536,
+        'label': 'certified-historical-64k-expert-cache-20260912',
+        'sequence': certified_sequence('65536', '32'),
+    },
+    'qwen38-flash-next-q4': {
+        'ctx': 32768,
+        'label': 'certified-t1-32k-expert-cache-v7',
+        'sequence': certified_sequence('32768', '32'),
+    },
+}
+EXPECTED_SIZE_SETS = {
+ 'qwen38-flash-next-fast': {
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf': 10946624,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf': 49567921344,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf': 32382955968,
+ },
+ 'qwen38-flash-next-expert-cache-64k': {
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf': 10946624,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf': 49567921344,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf': 32382955968,
+ },
+ 'qwen38-flash-next-96k': {
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf': 10946624,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf': 49567921344,
+    'Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf': 32382955968,
+ },
+ 'qwen38-flash-next-q4': {
+    'Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf': 10946624,
+    'Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf': 49835229856,
+    'Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf': 43836407744,
+ },
+}
+EXPECTED_QUANTS = {
+    'qwen38-flash-next-fast': 'UD-IQ3_XXS',
+    'qwen38-flash-next-96k': 'UD-IQ3_XXS',
+    'qwen38-flash-next-expert-cache-64k': 'UD-IQ3_XXS',
+    'qwen38-flash-next-q4': 'UD-IQ4_XS',
+}
+REJECTED_LANES = {
+    'qwen38-flash-next-q4': 'resource-unsafe: 128K OOM; 32K host-thrash/control-plane loss',
+}
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(8 * 1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+def has_subsequence(items: list[str], expected: list[str]) -> bool:
+    it = iter(items)
+    return all(any(x == wanted for x in it) for wanted in expected)
+
+
+def required_model_keys(flags: list[str]) -> tuple[str, ...]:
+    if '--spec-type' in flags:
+        index = flags.index('--spec-type')
+        if index + 1 < len(flags) and flags[index + 1] == 'none':
+            return ('model_path',)
+    return ('model_path', 'mtp_path')
+
+def main() -> int:
+    checks: dict[str, object] = {}
+    errors: list[str] = []
+    def require(name: str, ok: bool, detail: object) -> None:
+        checks[name] = {'ok': bool(ok), 'detail': detail}
+        if not ok:
+            errors.append(name)
+
+    pages = Path('/sys/module/ttm/parameters/pages_limit').read_text().strip()
+    cmdline = Path('/proc/cmdline').read_text().strip()
+    require('gtt_live', pages == EXPECTED_PAGES, pages)
+    require('gtt_boot_persisted', f'ttm.pages_limit={EXPECTED_PAGES}' in cmdline, cmdline)
+    head = subprocess.check_output(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], text=True).strip()
+    require('runtime_head', head == EXPECTED_HEAD, head)
+    require('runtime_binary', BINARY.is_file(), str(BINARY))
+    require('runtime_binary_sha', BINARY.is_file() and sha256(BINARY) == EXPECTED_BINARY_SHA, EXPECTED_BINARY_SHA)
+    lib = BINARY.parent / 'libggml-vulkan.so.0'
+    require('runtime_vulkan_sha', lib.is_file() and sha256(lib) == 'd84d7a2748cf9f47c2f5135ce4ecc8cfeca009ea065bd507429bc3dd4947cdcb', str(lib))
+    require('trace', TRACE.is_file(), str(TRACE))
+    require('trace_sha', TRACE.is_file() and sha256(TRACE) == EXPECTED_TRACE_SHA, EXPECTED_TRACE_SHA)
+
+    require('lane_supported', LANE in EXPECTED_SIZE_SETS, LANE)
+    require('lane_not_rejected', LANE not in REJECTED_LANES, REJECTED_LANES.get(LANE, 'allowed'))
+    cfg = json.loads(CONFIG.read_text())
+    lanes = {x['name']: x for x in cfg['lanes']}
+    lane = lanes.get(LANE)
+    require('lane_present', lane is not None, LANE)
+    if lane and LANE in EXPECTED_SIZE_SETS:
+        flags = lane['flags']
+        require('certified_runtime', lane['llama_server'] == str(BINARY), lane['llama_server'])
+        require('certified_quant', lane['quant'] == EXPECTED_QUANTS[LANE], lane['quant'])
+        recipe = EXPECTED_RECIPES[LANE]
+        require('certified_ctx', lane['context_window'] == recipe['ctx'], lane['context_window'])
+        require('certified_recipe_sequence', has_subsequence(flags, recipe['sequence']), recipe['sequence'])
+        for key in required_model_keys(flags):
+            p = Path(lane[key]); require(f'{key}_exists', p.is_file(), str(p))
+        mmidx = flags.index('--mmproj') + 1 if '--mmproj' in flags else -1
+        mtpidx = flags.index('--spec-draft-model') + 1 if '--spec-draft-model' in flags else -1
+        if mmidx > 0: require('mmproj_exists', Path(flags[mmidx]).is_file(), flags[mmidx])
+        if mtpidx > 0: require('draft_exists', Path(flags[mtpidx]).is_file(), flags[mtpidx])
+        root = Path(lane['model_path']).parent
+        for name, size in EXPECTED_SIZE_SETS[LANE].items():
+            p = root / name
+            require('size:' + name, p.is_file() and p.stat().st_size == size, {'path': str(p), 'expected': size, 'actual': p.stat().st_size if p.exists() else None})
+
+    receipt = {
+        'schema': 'fjson/miniv-flash-next-preflight/v1',
+        'checked_utc': datetime.now(timezone.utc).isoformat(),
+        'host': os.uname().nodename,
+        'lane': LANE,
+        'recipe': EXPECTED_RECIPES.get(LANE, {}).get('label', 'unsupported'),
+        'checks': checks,
+        'ok': not errors,
+        'errors': errors,
+    }
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=STATE.name + '.', dir=STATE.parent)
+    with os.fdopen(fd, 'w') as f:
+        json.dump(receipt, f, indent=2, sort_keys=True); f.write('\n'); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, STATE)
+    print(json.dumps(receipt, sort_keys=True))
+    return 0 if not errors else 1
+
+if __name__ == '__main__':
+    raise SystemExit(main())

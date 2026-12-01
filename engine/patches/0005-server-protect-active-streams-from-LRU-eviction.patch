@@ -1,0 +1,197 @@
+From 90553071d103ff47e207e2827b6656122c04b216 Mon Sep 17 00:00:00 2001
+From: MiniV Local Stack contributors <miniv-local-stack@users.noreply.github.com>
+Date: Tue, 13 Oct 2026 15:45:37 -0500
+Subject: [PATCH 5/5] server: protect active streams from LRU eviction
+
+---
+ tools/server/server-models.cpp         | 75 +++++++++++++++++++-------
+ tools/server/server-models.h           |  3 ++
+ tools/server/tests/unit/test_router.py | 50 +++++++++++++++++
+ 3 files changed, 110 insertions(+), 18 deletions(-)
+
+diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
+index 8202afa5f..935a2fcb1 100644
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -726,6 +726,10 @@ void server_models::unload_lru() {
+                 if (m.second.meta.status == SERVER_MODEL_STATUS_LOADING) {
+                     continue;
+                 }
++                auto active = active_requests.find(m.first);
++                if (active != active_requests.end() && active->second > 0) {
++                    continue;
++                }
+                 if (m.second.meta.last_used < lru_last_used) {
+                     lru_model_name = m.first;
+                     lru_last_used = m.second.meta.last_used;
+@@ -1185,31 +1189,56 @@ server_http_res_ptr server_models::proxy_request(const server_http_req & req, co
+     if (!meta->is_running()) {
+         throw std::invalid_argument("model name=" + name + " is not running");
+     }
++    const std::string canonical_name = meta->name;
+     if (update_last_used) {
+         std::unique_lock<std::mutex> lk(mutex);
+-        mapping[name].meta.last_used = ggml_time_ms();
++        mapping[canonical_name].meta.last_used = ggml_time_ms();
++    }
++    {
++        std::unique_lock<std::mutex> lk(mutex);
++        active_requests[canonical_name]++;
+     }
+     SRV_INF("proxying request to model %s on port %d\n", name.c_str(), meta->port);
+     std::string proxy_path = req.path;
+     if (!req.query_string.empty()) {
+         proxy_path += '?' + req.query_string;
+     }
+-    auto proxy = std::make_unique<server_http_proxy>(
+-            method,
+-            "http",
+-            CHILD_ADDR,
+-            meta->port,
+-            proxy_path,
+-            req.headers,
+-            req.body,
+-            req.files,
+-            // a detached request belongs to a replay session that outlives the client socket:
+-            // it reaches the child even when the downstream died during the load wait, the
+-            // session buffer is the recipient and DELETE remains the stop
+-            detached ? std::function<bool()>([]() { return false; }) : req.should_stop,
+-            base_params.timeout_read,
+-            base_params.timeout_write
+-            );
++    std::unique_ptr<server_http_proxy> proxy;
++    try {
++        proxy = std::make_unique<server_http_proxy>(
++                method,
++                "http",
++                CHILD_ADDR,
++                meta->port,
++                proxy_path,
++                req.headers,
++                req.body,
++                req.files,
++                // a detached request belongs to a replay session that outlives the client socket:
++                // it reaches the child even when the downstream died during the load wait, the
++                // session buffer is the recipient and DELETE remains the stop
++                detached ? std::function<bool()>([]() { return false; }) : req.should_stop,
++                base_params.timeout_read,
++                base_params.timeout_write
++                );
++    } catch (...) {
++        std::unique_lock<std::mutex> lk(mutex);
++        if (--active_requests[canonical_name] == 0) {
++            active_requests.erase(canonical_name);
++        }
++        throw;
++    }
++    auto proxy_cleanup = std::move(proxy->cleanup);
++    proxy->cleanup = [this, canonical_name, proxy_cleanup = std::move(proxy_cleanup)]() {
++        if (proxy_cleanup) {
++            proxy_cleanup();
++        }
++        std::unique_lock<std::mutex> lk(mutex);
++        auto active = active_requests.find(canonical_name);
++        if (active != active_requests.end() && --active->second == 0) {
++            active_requests.erase(active);
++        }
++    };
+     return proxy;
+ }
+ 
+@@ -1642,7 +1671,17 @@ void server_models_routes::init_routes() {
+             res_err(res, format_error_response("model is already running", ERROR_TYPE_INVALID_REQUEST));
+             return res;
+         }
+-        models.load(meta->name);
++        try {
++            models.load(meta->name);
++        } catch (const std::runtime_error & e) {
++            if (std::string(e.what()).find("model limit reached") != std::string::npos) {
++                auto err = format_error_response("another model is busy; retry shortly", ERROR_TYPE_SERVER);
++                err["code"] = 503;
++                res_err(res, err);
++                return res;
++            }
++            throw;
++        }
+         res_ok(res, {{"success", true}});
+         return res;
+     };
+diff --git a/tools/server/server-models.h b/tools/server/server-models.h
+index 614798186..953ad1ff3 100644
+--- a/tools/server/server-models.h
++++ b/tools/server/server-models.h
+@@ -118,6 +118,9 @@ private:
+     std::mutex mutex;
+     std::condition_variable cv;
+     std::map<std::string, instance_t> mapping;
++    // In-flight proxied responses by canonical model name. LRU eviction must not
++    // terminate a child while it is still producing an HTTP/SSE response.
++    std::unordered_map<std::string, size_t> active_requests;
+ 
+     // for stopping models
+     std::condition_variable cv_stop;
+diff --git a/tools/server/tests/unit/test_router.py b/tools/server/tests/unit/test_router.py
+index 94165e520..16d178bde 100644
+--- a/tools/server/tests/unit/test_router.py
++++ b/tools/server/tests/unit/test_router.py
+@@ -145,6 +145,56 @@ def test_router_models_max_evicts_lru():
+     assert _get_model_status(first) == "unloaded"
+ 
+ 
++def test_router_models_max_does_not_evict_active_stream():
++    global server
++    server.models_max = 1
++    server.start()
++
++    first = "ggml-org/tinygemma3-GGUF:Q8_0"
++    second = "ggml-org/test-model-stories260K:F32"
++    _load_model_and_wait(first, timeout=120)
++
++    first_chunk = threading.Event()
++    finished = threading.Event()
++    stream_errors: list[Exception] = []
++
++    def consume_stream() -> None:
++        try:
++            response = server.make_stream_request(
++                "POST",
++                "/v1/chat/completions",
++                data={
++                    "model": first,
++                    "messages": [{"role": "user", "content": "Count from one to five hundred."}],
++                    "max_tokens": 512,
++                    "stream": True,
++                },
++            )
++            for data in response:
++                first_chunk.set()
++                choices = data.get("choices", [])
++                if choices and choices[0].get("finish_reason") is not None:
++                    finished.set()
++        except Exception as exc:
++            stream_errors.append(exc)
++
++    stream_thread = threading.Thread(target=consume_stream, daemon=True)
++    stream_thread.start()
++    assert first_chunk.wait(timeout=30), "stream never produced its first chunk"
++
++    competing_load = server.make_request(
++        "POST", "/models/load", data={"model": second}
++    )
++    assert competing_load.status_code == 503
++
++    stream_thread.join(timeout=60)
++    assert not stream_thread.is_alive(), "active stream did not terminate"
++    assert stream_errors == []
++    assert finished.is_set(), "active stream ended without finish_reason"
++    assert _get_model_status(first) == "loaded"
++    assert _get_model_status(second) == "unloaded"
++
++
+ def test_router_no_models_autoload():
+     global server
+     server.no_models_autoload = True
+-- 
+2.43.0
+

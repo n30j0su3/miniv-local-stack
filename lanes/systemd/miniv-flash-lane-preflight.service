@@ -1,0 +1,12 @@
+[Unit]
+Description=Validate persisted MiniV Flash-Next certified lane
+After=local-fs.target
+Before=miniv-flash-next@.service
+
+[Service]
+Type=oneshot
+ExecStart=__MINIV_STACK_HOME__/lanes/bin/miniv-flash-preflight
+RemainAfterExit=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+import json, os, sys, time, urllib.request
+from pathlib import Path
+url=os.environ.get("ROUTER_HEALTH_URL","http://127.0.0.1:9161/health")
+out=Path.home()/"__MINIV_STACK_HOME__/state/health"
+out.mkdir(parents=True,exist_ok=True)
+record={"timestamp":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"url":url,"ok":False}
+try:
+    with urllib.request.urlopen(url,timeout=5) as r:
+        body=r.read(4096).decode("utf-8","replace")
+        data=json.loads(body)
+        record.update({"http":r.status,"body":data,"ok":r.status==200 and data.get("status")=="ok"})
+except Exception as e:
+    record["error"]=f"{type(e).__name__}: {str(e)[:180]}"
+(out/"router-health-latest.json").write_text(json.dumps(record,ensure_ascii=False,indent=2)+"\n")
+if record["ok"]:
+    (out/"router-health-alert.json").unlink(missing_ok=True)
+    print("router health OK")
+    sys.exit(0)
+(out/"router-health-alert.json").write_text(json.dumps(record,ensure_ascii=False,indent=2)+"\n")
+print("router health FAIL",file=sys.stderr)
+sys.exit(1)

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+import json, os, signal, subprocess, sys, time, urllib.request
+from pathlib import Path
+BASE=Path('__MINIV_STACK_HOME__/lanes')
+cfg=json.loads((BASE/'config/miniv-lanes.json').read_text())
+lanes={l['name']:l for l in cfg['lanes']}
+lane=sys.argv[1] if len(sys.argv)>1 else cfg['policy']['default_lane']
+if lane not in lanes:
+    print('unknown lane', lane); sys.exit(2)
+l=lanes[lane]
+port=int(l['port'])
+def get_json(path, payload=None, timeout=10):
+    data=None if payload is None else json.dumps(payload).encode()
+    req=urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers={'Content-Type':'application/json'} if data else {})
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read() or b'{}')
+def port_up():
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
+        return True
+    except Exception:
+        return False
+if port_up():
+    owned=False; proc=None
+else:
+    proc=subprocess.Popen([str(BASE/'bin/miniv-start-lane'), lane], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=os.setsid)
+    owned=True
+    for _ in range(180):
+        if port_up(): break
+        time.sleep(1)
+    else:
+        if owned:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        print(json.dumps({'lane':lane,'status':'FAILED_START'}, indent=2)); sys.exit(1)
+try:
+    health = urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5).status
+    models = get_json('/v1/models', timeout=10)
+    tests=[]
+    t0=time.perf_counter()
+    # Qwen thinking models can emit empty visible chat content when max_tokens is too low.
+    # Use /completion first, then chat with /no_think fallback. Pass if visible text is produced.
+    payload1={'prompt':'/no_think\nOutput only this sentence: MiniV lane online.','n_predict':96,'temperature':0.0}
+    try:
+        data1=get_json('/completion', payload1, timeout=180); tests.append({'endpoint':'/completion','data':data1})
+    except Exception as e:
+        tests.append({'endpoint':'/completion','error':type(e).__name__+': '+str(e)[:200]})
+    payload2={'messages':[{'role':'user','content':'/no_think\nOutput only this exact sentence: MiniV lane online.'}], 'max_tokens':96, 'temperature':0.0}
+    try:
+        data2=get_json('/v1/chat/completions', payload2, timeout=180); tests.append({'endpoint':'/v1/chat/completions','data':data2})
+    except Exception as e:
+        tests.append({'endpoint':'/v1/chat/completions','error':type(e).__name__+': '+str(e)[:200]})
+    dt=time.perf_counter()-t0
+    visible=[]
+    usage={}
+    for t in tests:
+        d=t.get('data') or {}
+        if isinstance(d.get('content'), str): visible.append(d.get('content',''))
+        if d.get('choices'):
+            ch=d['choices'][0]
+            if isinstance(ch.get('text'), str): visible.append(ch.get('text',''))
+            msg=ch.get('message') or {}
+            if isinstance(msg.get('content'), str): visible.append(msg.get('content',''))
+            if isinstance(msg.get('reasoning_content'), str): visible.append(msg.get('reasoning_content',''))
+        if d.get('usage'): usage=d.get('usage')
+    combined='\n'.join(x for x in visible if x).strip()
+    ok=health==200 and bool(models.get('data')) and bool(combined)
+    print(json.dumps({'lane':lane,'status':'PASS' if ok else 'WARN_RESPONSE','elapsed_sec':round(dt,2),'health':health,'model_count':len(models.get('data',[])),'usage':usage,'response':combined[:500],'tests':tests}, indent=2)[:8000])
+    sys.exit(0 if ok else 1)
+finally:
+    if owned and proc:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+            proc.wait(timeout=20)
+        except Exception:
+            try: os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except Exception: pass

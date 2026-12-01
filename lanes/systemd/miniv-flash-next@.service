@@ -1,0 +1,23 @@
+[Unit]
+Description=MiniV on-demand lane %i (exclusive GPU custody)
+After=network.target miniv-flash-lane-preflight.service
+Requires=miniv-flash-lane-preflight.service
+
+[Service]
+Type=simple
+WorkingDirectory=__MINIV_STACK_HOME__/lanes
+Environment=LD_LIBRARY_PATH=__MINIV_STACK_HOME__/engine/src/build-vulkan/bin
+Environment=GGML_VK_DISABLE_COOPMAT=0
+Environment=RADV_PERFTEST=aco,gpl
+ExecStartPre=__MINIV_STACK_HOME__/lanes/bin/miniv-flash-preflight %i
+ExecStartPre=__MINIV_STACK_HOME__/lanes/bin/miniv-flash-custody acquire
+ExecStart=__MINIV_STACK_HOME__/lanes/bin/miniv-start-lane %i
+ExecStartPost=/usr/bin/systemctl --user start miniv-flash-container-gate.service
+ExecStopPost=/usr/bin/systemctl --user stop miniv-flash-container-gate.service
+ExecStopPost=__MINIV_STACK_HOME__/lanes/bin/miniv-flash-custody release
+Restart=no
+TimeoutStopSec=120
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

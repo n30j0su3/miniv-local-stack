@@ -1,0 +1,7 @@
+[Unit]
+Description=MiniV router non-LLM health check
+After=miniv-router.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/miniv-router-healthcheck

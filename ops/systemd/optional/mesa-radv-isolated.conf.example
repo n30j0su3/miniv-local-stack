@@ -1,0 +1,4 @@
+[Service]
+Environment=LD_LIBRARY_PATH=__MINIV_STACK_HOME__/engine/mesa/libdrm/lib
+Environment=VK_DRIVER_FILES=__MINIV_STACK_HOME__/engine/mesa/radeon_icd.x86_64.json
+Environment=AMDGPU_ASIC_ID_TABLE_PATHS=__MINIV_STACK_HOME__/engine/mesa/libdrm/share/libdrm

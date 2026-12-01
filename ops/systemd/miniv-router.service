@@ -1,0 +1,16 @@
+[Unit]
+Description=MiniV llama.cpp router (TurboQuant fork + MiniV series, multi-model presets)
+After=network.target
+
+[Service]
+Environment=MINIV_TQ_RUNTIME=__MINIV_STACK_HOME__/engine/src
+Type=simple
+WorkingDirectory=__MINIV_STACK_HOME__/router
+ExecStart=__MINIV_STACK_HOME__/bin/llama-server-miniv --host 127.0.0.1 --port 9161 --models-preset __MINIV_STACK_HOME__/router/miniv-router-models.ini --models-max 1 --parallel 1 --cache-ram 2048 --props --metrics --slots --tools get_datetime
+Restart=on-failure
+RestartSec=5
+Environment=GGML_VK_DISABLE_COOPMAT=0
+Environment=RADV_PERFTEST=aco,gpl
+
+[Install]
+WantedBy=default.target

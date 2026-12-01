@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+import json, urllib.request
+base='http://127.0.0.1:9161'
+def get(path):
+    return json.loads(urllib.request.urlopen(base+path, timeout=20).read() or b'{}')
+print('health:', urllib.request.urlopen(base+'/health', timeout=10).read().decode())
+props=get('/props?autoload=false')
+print('role:', props.get('role'), 'max_instances:', props.get('max_instances'), 'autoload:', props.get('models_autoload'))
+models=get('/v1/models').get('data',[])
+print('models:', len(models))
+for m in models:
+    status=(m.get('status') or {}).get('value','?')
+    print(f"{status:9s} {m.get('id')}")

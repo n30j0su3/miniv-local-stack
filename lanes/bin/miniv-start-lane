@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+import json, os, shlex, subprocess, sys
+from pathlib import Path
+BASE = Path('__MINIV_STACK_HOME__/lanes')
+CONFIG = json.loads((BASE/'config/miniv-lanes.json').read_text())
+lanes = {l['name']: l for l in CONFIG['lanes']}
+if len(sys.argv) < 2 or sys.argv[1] not in lanes:
+    print('Usage: miniv-start-lane <lane-name>')
+    print('Available lanes:')
+    for name,l in lanes.items():
+        print(f"  {name:18s} port={l['port']} quant={l['quant']} role={l['role']}")
+    sys.exit(2)
+l = lanes[sys.argv[1]]
+if not Path(l['model_path']).is_file():
+    print(f"ERROR: model not found: {l['model_path']}", file=sys.stderr); sys.exit(3)
+log_dir = BASE/'logs'; log_dir.mkdir(parents=True, exist_ok=True)
+server = l.get('llama_server', CONFIG['llama_server'])
+cmd = [server, '-m', l['model_path'], '--host', l['host'], '--port', str(l['port'])] + l['flags']
+print('LANE', l['name'])
+print('PORT', l['port'])
+print('MODEL', l['model_path'])
+print('CMD', ' '.join(shlex.quote(x) for x in cmd))
+os.execv(cmd[0], cmd)

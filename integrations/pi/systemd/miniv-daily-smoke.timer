@@ -1,0 +1,11 @@
+[Unit]
+Description=Run MiniV daily Pi/router smoke
+
+[Timer]
+OnCalendar=*-*-* 08:15:00
+Persistent=true
+RandomizedDelaySec=5min
+Unit=miniv-daily-smoke.service
+
+[Install]
+WantedBy=timers.target

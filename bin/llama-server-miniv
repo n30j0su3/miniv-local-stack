@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# MiniV engine launcher: runs the patched llama-server (TurboQuant fork + MiniV series)
+# with its Vulkan runtime libs. Override MINIV_TQ_RUNTIME to point at another build tree.
+set -euo pipefail
+ROOT="${MINIV_STACK_HOME:-__MINIV_STACK_HOME__}"
+REPO="${MINIV_TQ_RUNTIME:-$ROOT/engine/src}"
+BUILD="${MINIV_TQ_BUILD_DIR:-__MINIV_BUILD_DIR__}"
+export LD_LIBRARY_PATH="$REPO/$BUILD/bin:${LD_LIBRARY_PATH:-}"
+exec "$REPO/$BUILD/bin/llama-server" "$@"

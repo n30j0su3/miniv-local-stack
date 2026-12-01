@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""
+miniv_flash_custody_lifecycle_cli.py — drop-in executable for the live
+miniv-flash-custody script.
+
+Lifecycle correctness (defects 1–5):
+  - Real CLI: usage error exits 2 (systemd ExecStartPre contract).
+  - Restore completion probe runs in a SIGALRM-bounded subprocess so a
+    blocking call CANNOT exceed completion_timeout_sec (defect 2).
+  - Residual check enumerates PIDs in the Flash unit's cgroup and matches
+    EXACT descendant (defect 3) — no broad `pgrep -x llama-server`.
+  - acquire() does not require own_pid (defect 4); release() discovers own
+    PIDs by listing the Flash unit's cgroup during ExecStopPost.
+  - This module is a true drop-in for the live executable (defect 5):
+    same paths, same locks, same ROUTER + TIMERS, same CLI.
+
+The live remote sha (d70a694d...) is preserved; only this candidate is
+deployed after maintainer authorization.
+"""
+from __future__ import annotations
+import errno
+import fcntl
+import json
+import os
+import pathlib
+import signal
+import subprocess
+import sys
+import textwrap
+import time
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional
+
+# Import the pure-function core (lifecycle-correct).
+from miniv_flash_custody_lifecycle import (
+    acquire as core_acquire,
+    release as core_release,
+    restore_with_budget,
+    is_descendant_cgroup,
+    discover_own_pid_in_cgroup,
+    FLASH_BASE_CTX,
+    FLASH_BASE_FIT_TARGET,
+    FLASH_BASE_MTP_N_MAX,
+    PROTECTED_ALIAS,
+    DEFAULT_HEALTH_POLL_BUDGET_SEC,
+    DEFAULT_COMPLETION_TIMEOUT_SEC,
+    DEFAULT_RESTORE_OVERHEAD_SEC,
+)
+
+HOME = pathlib.Path.home()
+LOCK = HOME / ".cache/miniv-router-watchdog.lock"
+SENTINEL = HOME / ".cache/miniv-router-maintenance.lock"
+# STATE path uses /run/user/<uid> which is the live production path.
+# For tests, set MINIV_FLASH_STATE_DIR=<path> in env to redirect.
+STATE = pathlib.Path(
+    os.environ.get("MINIV_FLASH_STATE_DIR")
+    or str(pathlib.Path("/run/user") / str(os.getuid()))
+) / "miniv-flash-custody.json"
+ROUTER = "miniv-router.service"
+TIMERS = [
+    "miniv-router-watchdog.timer",
+    "miniv-router-healthcheck.timer",
+]
+
+# systemd TimeoutStopSec from stop-fast.conf; reserve the entire envelope.
+TIMEOUT_STOP_SEC_BUDGET = 240
+# Router health is cheap. The model-directed completion owns the load and
+# therefore receives most of the stop budget.
+DEFAULT_HEALTH_POLL_BUDGET_SEC = 30
+DEFAULT_COMPLETION_TIMEOUT_SEC = 180
+
+
+# =============================================================================
+# CLI entry: usage error → exit 2 (systemd ExecStartPre contract)
+# =============================================================================
+
+USAGE = "usage: miniv-flash-custody acquire|release|recover-orphan"
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) != 2 or argv[1] not in ("acquire", "release", "recover-orphan"):
+        print(USAGE, file=sys.stderr)
+        return 2
+    action = argv[1]
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if action == "recover-orphan":
+            return _signal_based_probe_runner(_recover_orphan, 60)
+        if action == "acquire":
+            return _acquire()
+        else:
+            return _release()
+    return 0
+
+
+# =============================================================================
+# Subprocess IO (mirrors live script's cmd/api)
+# =============================================================================
+
+def cmd(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        args,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=check,
+    )
+
+
+def api(path: str, payload: Optional[Dict[str, Any]] = None, timeout: float = 30.0, base: str = 'http://127.0.0.1:9161') -> Any:
+    req = urllib.request.Request(
+        base + path,
+        data=None if payload is None else json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
+
+
+# =============================================================================
+# Defect 4: own_cgroup discovery — read /proc/self/cgroup (v2 first, v1 fallback)
+# =============================================================================
+
+def _read_self_cgroup() -> str:
+    """Best-effort: return the cgroup path of THIS process. Used as a
+    proxy for the Flash unit slice at release time. On a true systemd
+    ExecStopPost this process is itself in the Flash user-slice service
+    cgroup (or a sub-cgroup of it). Returns '/' if unavailable.
+    """
+    try:
+        with open("/proc/self/cgroup", "r") as f:
+            text = f.read()
+    except OSError:
+        return "/"
+    # cgroup v2 unified hierarchy: lines look like "0::/path..."
+    for line in text.splitlines():
+        if line.startswith("0::"):
+            return line[3:].strip() or "/"
+        # cgroup v1 fallback: "<hierarchy>:<controllers>:<path>"
+        parts = line.split(":", 2)
+        if len(parts) == 3 and parts[2].strip():
+            return parts[2].strip()
+    return "/"
+
+
+# =============================================================================
+# Defect 2: probe_runner — SIGALRM-bounded completion probe
+# =============================================================================
+
+class _ProbeTimeout(Exception):
+    pass
+
+
+def _signal_based_probe_runner(probe: Callable[[], str], timeout_sec: float) -> str:
+    """Run `probe()` with SIGALRM-bounded timeout. If probe blocks longer
+    than timeout_sec, raises _ProbeTimeout. This is the minimal in-process
+    guarantee — for full isolation across processes use _subprocess_probe_runner.
+    """
+    def _handler(signum, frame):
+        raise _ProbeTimeout(f"probe exceeded {timeout_sec}s")
+
+    old = signal.signal(signal.SIGALRM, _handler)
+    # SIGALRM granularity is whole seconds.
+    signal.setitimer(signal.ITIMER_REAL, max(1.0, float(timeout_sec)))
+    try:
+        return probe()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
+        signal.signal(signal.SIGALRM, old)
+
+
+def _subprocess_probe_runner(probe_code: str, timeout_sec: float, probe_args_json: str) -> Dict[str, Any]:
+    """Subprocess-isolated probe runner. Executes a fixed-shape HTTP POST
+    probe in a fresh Python process with SIGALRM bound. Returns {"answer":
+    str} on success, {"timeout": True} on timeout, {"error": str} on exception.
+
+    This is the strongest contract — the calling process is never blocked
+    past timeout_sec, even if probe does time.sleep(1e9). The probe is a
+    fixed HTTP POST to /v1/chat/completions against the local router; no
+    eval is performed (defense against injection).
+    """
+    runner_src = textwrap.dedent("""\
+        import json, signal, sys, urllib.request, urllib.error
+
+        def _to(signum, frame):
+            raise TimeoutError('probe timeout')
+
+        signal.signal(signal.SIGALRM, _to)
+        signal.setitimer(signal.ITIMER_REAL, max(1, int(float(sys.argv[1]))))
+        try:
+            args = json.loads(sys.argv[2])
+            payload = json.dumps({
+                'model': args['alias'],
+                'messages': [{'role': 'user', 'content': 'Reply exactly RESTORE_OK'}],
+                'temperature': 0,
+                'max_tokens': 512,
+                'reasoning_effort': 'none',
+                'chat_template_kwargs': {'enable_thinking': False},
+            }).encode()
+            req = urllib.request.Request(
+                args.get('base','http://127.0.0.1:9161') + '/v1/chat/completions',
+                data=payload,
+                headers={'Content-Type': 'application/json'},
+                method='POST',
+            )
+            resp = json.load(urllib.request.urlopen(req, timeout=600))
+            text = resp['choices'][0]['message'].get('content', '').strip()
+            print(json.dumps({'answer': text}))
+        except TimeoutError as e:
+            print(json.dumps({'timeout': True, 'msg': str(e)}))
+        except (urllib.error.URLError, KeyError, ValueError, OSError) as e:
+            print(json.dumps({'error': repr(e)[:200]}))
+    """)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", runner_src,
+             str(max(1, int(timeout_sec))), probe_args_json],
+            capture_output=True, text=True, timeout=timeout_sec + 5,
+        )
+    except subprocess.TimeoutExpired:
+        return {"timeout": True, "msg": "subprocess wallclock exceeded"}
+    if not proc.stdout.strip():
+        return {"error": f"probe runner produced no output: {proc.stderr.strip()[:200]}"}
+    try:
+        return json.loads(proc.stdout.strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        return {"error": f"unparseable probe output: {proc.stdout[:200]}"}
+    # probe_code accepted for API symmetry but unused — fixed-shape HTTP probe.
+    _ = probe_code
+
+
+# =============================================================================
+# Acquire
+# =============================================================================
+
+def _recover_orphan() -> int:
+    """Called under watchdog flock. Never recover current-boot or owned custody."""
+    import hashlib
+    import shutil
+    import stat
+    if not SENTINEL.exists() and not SENTINEL.is_symlink():
+        return 0
+    lease = pathlib.Path('/run/user') / str(os.getuid()) / 'pi-dev-selector-lease'
+    boot = next(int(x.split()[1]) for x in pathlib.Path('/proc/stat').read_text().splitlines() if x.startswith('btime '))
+    boot_id = pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    expected = str(STATE).encode()
+    def snapshot():
+        st = SENTINEL.lstat()
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():
+            raise RuntimeError('orphan recovery: untrusted marker')
+        if SENTINEL.read_bytes() != expected or st.st_mtime >= boot:
+            raise RuntimeError('orphan recovery: unrelated or current-boot marker')
+        if STATE.exists() or STATE.is_symlink() or lease.exists() or lease.is_symlink():
+            raise RuntimeError('orphan recovery: owner state present')
+        for suffix in ('fast', '96k', 'expert-cache-64k'):
+            r = cmd('systemctl','--user','show',f'miniv-flash-next@qwen38-flash-next-{suffix}.service','-p','ActiveState','--value')
+            if r.stdout.strip() not in ('inactive','failed'):
+                raise RuntimeError('orphan recovery: Flash is not stopped')
+        # Also refuse a standalone Flash server outside the supervised units.
+        for entry in pathlib.Path('/proc').iterdir():
+            if not entry.name.isdigit(): continue
+            try:
+                args=(entry/'cmdline').read_bytes().split(b'\0')
+            except FileNotFoundError: continue
+            except PermissionError: continue
+            if b'--port' in args and args[args.index(b'--port')+1:args.index(b'--port')+2] == [b'9237']:
+                raise RuntimeError('orphan recovery: standalone Flash process')
+        return (st.st_ino, st.st_mtime_ns, st.st_size)
+    identity = snapshot()
+    def ready():
+        if api('/health',timeout=4).get('status') != 'ok':
+            raise RuntimeError('orphan recovery: router unhealthy')
+        loaded=[m for m in api('/v1/models',timeout=4)['data'] if m.get('status',{}).get('value')=='loaded']
+        if len(loaded)!=1 or loaded[0]['id']!=PROTECTED_ALIAS:
+            raise RuntimeError('orphan recovery: protected alias not loaded')
+        args=loaded[0]['status']['args'];port=int(args[args.index('--port')+1])
+        slots=api('/slots',timeout=4,base=f'http://127.0.0.1:{port}')
+        if not slots or any(s.get('is_processing') is not False for s in slots):
+            raise RuntimeError('orphan recovery: protected slot busy')
+        r=cmd('systemctl','--user','is-active','miniv-router-bridge.service',check=False)
+        if r.stdout.strip()!='active' or api('/health',timeout=4,base='http://172.17.0.1:9162').get('status')!='ok':
+            raise RuntimeError('orphan recovery: bridge not ready')
+    for _ in range(3):
+        ready(); time.sleep(0.2)
+    result=api('/v1/chat/completions',{'model':PROTECTED_ALIAS,'messages':[{'role':'user','content':'Reply with exactly ORPHAN_RECOVERY_OK and nothing else.'}],'max_tokens':128,'temperature':0,'chat_template_kwargs':{'enable_thinking':False}},timeout=30)
+    choice=result['choices'][0]
+    if choice.get('finish_reason')!='stop' or choice['message'].get('content')!='ORPHAN_RECOVERY_OK':
+        raise RuntimeError('orphan recovery: exact completion failed')
+    ready()
+    if snapshot()!=identity:
+        raise RuntimeError('orphan recovery: marker changed')
+    out=HOME/'__MINIV_STACK_HOME__/lanes/backups'/f'orphan-{boot_id}-{time.time_ns()}'
+    out.mkdir(parents=True,exist_ok=False)
+    shutil.copy2(SENTINEL,out/'marker.backup')
+    if (out/'marker.backup').read_bytes()!=expected or snapshot()!=identity:
+        raise RuntimeError('orphan recovery: backup or identity changed')
+    receipt={'boot_id':boot_id,'marker_sha256':hashlib.sha256(expected).hexdigest(),'backup':str(out/'marker.backup'),'exact_completion':True,'status':'VERIFIED_BEFORE_REMOVE'}
+    (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    SENTINEL.unlink()
+    receipt['status']='RECOVERED';(out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    print(json.dumps(receipt))
+    return 0
+
+
+def _acquire() -> int:
+    sentinel_exists = SENTINEL.exists()
+    state_exists = STATE.exists()
+    own_cgroup = _read_self_cgroup()  # for state record; release uses this.
+
+    def lock_ctx():
+        # No-op context manager placeholder; lock held by caller.
+        return _NullCM()
+
+    def state_write(s):
+        STATE.write_text(json.dumps(s))
+
+    def sentinel_write(s):
+        SENTINEL.write_text(str(STATE))
+
+    def timer_stop():
+        cmd("systemctl", "--user", "stop", *TIMERS, check=False)
+
+    def router_mask():
+        cmd("systemctl", "--user", "mask", "--runtime", ROUTER, check=False)
+
+    def router_stop():
+        cmd("systemctl", "--user", "stop", ROUTER)
+
+    def router_health() -> bool:
+        try:
+            api("/health", timeout=5.0)
+            return True
+        except Exception:
+            return False
+
+    def router_loaded_aliases() -> List[str]:
+        models = api("/v1/models", timeout=10.0)
+        return [m["id"] for m in models["data"] if m["status"]["value"] == "loaded"]
+
+    def router_slots() -> List[Dict[str, Any]]:
+        # Load alias first to ensure slots endpoint has the model.
+        loaded = router_loaded_aliases()
+        if not loaded:
+            return []
+        return api("/slots?model=" + loaded[0], timeout=10.0) or []
+
+    # YAGNI usability gate: wait for the protected router to become idle
+    # before any maintenance mutation. A transient active request must not
+    # make an on-demand Flash session fail spuriously.
+    idle_deadline = time.monotonic() + 300.0
+    while True:
+        loaded_now = router_loaded_aliases()
+        slots_now = router_slots() if len(loaded_now) == 1 else []
+        if slots_now and all(s.get("is_processing") is False for s in slots_now):
+            break
+        if time.monotonic() >= idle_deadline:
+            raise RuntimeError("protected router busy after 300s; cannot acquire")
+        time.sleep(2.0)
+
+    # Patch: include timers snapshot in state AFTER the core acquires lock
+    # but BEFORE sentinel write so state carries timer map.
+    def patched_state_write(s):
+        s["timers"] = {t: cmd("systemctl", "--user", "is-active", t, check=False).stdout.strip() for t in TIMERS}
+        s["dependents"] = {"miniv-router-bridge.service": cmd("systemctl", "--user", "is-active", "miniv-router-bridge.service", check=False).stdout.strip()}
+        STATE.write_text(json.dumps(s))
+
+    try:
+        core_acquire(
+            sentinel_exists=sentinel_exists,
+            state_exists=state_exists,
+            router_health=router_health,
+            router_loaded_aliases=router_loaded_aliases,
+            router_slots=router_slots,
+            timeout_stop_sec_budget=TIMEOUT_STOP_SEC_BUDGET,
+            lock_fn=lock_ctx,
+            state_write_fn=patched_state_write,
+            sentinel_write_fn=sentinel_write,
+            timer_stop_fn=timer_stop,
+            router_mask_fn=router_mask,
+            router_stop_fn=router_stop,
+            own_cgroup=own_cgroup,
+        )
+    except BaseException:
+        # Mirror live behavior: on failure during stop/mask/stop, restore prior
+        # state via restore_fn. If state didn't get written yet (failure before
+        # state_write_fn), this is a no-op equivalent to live's exception path.
+        try:
+            if STATE.exists():
+                restored = _restore_from_state(json.loads(STATE.read_text()))
+                if restored.get("ok"):
+                    STATE.unlink(missing_ok=True)
+                    SENTINEL.unlink(missing_ok=True)
+        except BaseException:
+            pass
+        raise
+    return 0
+
+
+# =============================================================================
+# Release
+# =============================================================================
+
+def _release() -> int:
+    have_state = STATE.exists()
+    sentinel_exists = SENTINEL.exists()
+    saved_state = json.loads(STATE.read_text()) if have_state else {}
+    own_cgroup = saved_state.get("own_cgroup") or _read_self_cgroup()
+    if have_state and own_cgroup == "/":
+        raise RuntimeError("own cgroup unavailable; maintenance retained")
+
+    def list_cgroup_pids(cgroup_path: str) -> List[int]:
+        """List PIDs whose cgroup is cgroup_path or a strict descendant.
+        Reads /proc/<pid>/cgroup for each /proc pid. Exact descendant
+        match — no prefix leak across slice boundaries.
+        """
+        out: List[int] = []
+        try:
+            entries = os.listdir("/proc")
+        except OSError:
+            return out
+        for name in entries:
+            if not name.isdigit():
+                continue
+            pid = int(name)
+            # ExecStopPost itself lives in the service cgroup. It is not a
+            # residual inference process and must not self-block release.
+            if pid == os.getpid():
+                continue
+            try:
+                with open(f"/proc/{pid}/cgroup", "r") as f:
+                    cg_text = f.read()
+            except (OSError, FileNotFoundError):
+                continue
+            for line in cg_text.splitlines():
+                # cgroup v2
+                path = None
+                if line.startswith("0::"):
+                    path = line[3:].strip()
+                else:
+                    parts = line.split(":", 2)
+                    if len(parts) == 3:
+                        path = parts[2].strip()
+                if path and is_descendant_cgroup(path, cgroup_path):
+                    out.append(pid)
+                    break
+        return out
+
+    def pid_alive(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError as e:
+            return e.errno == errno.EPERM
+
+    def pid_cgroup(pid: int) -> str:
+        try:
+            with open(f"/proc/{pid}/cgroup", "r") as f:
+                text = f.read()
+        except (OSError, FileNotFoundError):
+            return "/"
+        for line in text.splitlines():
+            if line.startswith("0::"):
+                return line[3:].strip() or "/"
+            parts = line.split(":", 2)
+            if len(parts) == 3 and parts[2].strip():
+                return parts[2].strip()
+        return "/"
+
+    def state_read() -> Dict[str, Any]:
+        return saved_state
+
+    def state_unlink() -> None:
+        STATE.unlink(missing_ok=True)
+
+    def sentinel_unlink() -> None:
+        SENTINEL.unlink()
+
+    res = core_release(
+        have_state=have_state,
+        sentinel_exists=sentinel_exists,
+        own_cgroup=own_cgroup,
+        timeout_stop_sec_budget=TIMEOUT_STOP_SEC_BUDGET,
+        restore_fn=_restore_from_state,
+        list_cgroup_pids_fn=list_cgroup_pids,
+        pid_alive_fn=pid_alive,
+        pid_cgroup_fn=pid_cgroup,
+        state_read_fn=state_read,
+        state_unlink_fn=state_unlink,
+        sentinel_unlink_fn=sentinel_unlink,
+    )
+    if not res.get("ok"):
+        raise RuntimeError(f"release failed: {res}")
+    return 0
+
+
+# =============================================================================
+# Restore: budgeted, completion-probe isolated via subprocess runner
+# =============================================================================
+
+def _restore_from_state(
+    state: Dict[str, Any],
+    *,
+    timeout_stop_sec_budget: float = TIMEOUT_STOP_SEC_BUDGET,
+    health_poll_budget: float = DEFAULT_HEALTH_POLL_BUDGET_SEC,
+    completion_timeout: float = DEFAULT_COMPLETION_TIMEOUT_SEC,
+) -> Dict[str, Any]:
+    """Restore the protected router within TimeoutStopSec budget. Uses
+    subprocess isolation for the completion probe so a blocking call
+    cannot exceed completion_timeout_sec."""
+    alias = state["alias"]
+    restore_bridge = state.get("dependents", {}).get("miniv-router-bridge.service") == "active"
+    probe_base = "http://172.17.0.1:9162" if restore_bridge else "http://127.0.0.1:9161"
+
+    # The completion probe is a fixed HTTP POST to /v1/chat/completions
+    # against the local router. We do NOT use eval() — the subprocess
+    # runner hardcodes the HTTP request via stdlib only.
+    def loaded_alias_check(target: str) -> bool:
+        try:
+            models = api("/v1/models", timeout=10.0)
+        except Exception:
+            return False
+        return any(
+            m["id"] == target and m["status"]["value"] == "loaded"
+            for m in models["data"]
+        )
+
+    def health_poll() -> bool:
+        # Router health must pass before the model-directed completion.  That
+        # completion is what triggers on-demand loading of a non-default alias;
+        # requiring the alias here creates a restore deadlock.
+        return api("/health", timeout=5, base=probe_base).get("status") == "ok"
+
+    def completion_probe() -> str:
+        # Inline wrapper used by the SIGALRM-bounded runner. Subprocess
+        # runner is the strongest contract (used directly when needed).
+        result = _subprocess_probe_runner(
+            probe_code="",  # unused; fixed-shape HTTP probe
+            timeout_sec=max(1.0, float(completion_timeout) - 5.0),
+            probe_args_json=json.dumps({"alias": alias, "base": probe_base}),
+        )
+        if result.get("timeout"):
+            raise TimeoutError(f"subprocess probe timeout: {result.get('msg')}")
+        if "answer" in result:
+            return result["answer"]
+        raise RuntimeError(f"completion probe error: {result.get('error')}")
+
+    def unmask_fn() -> None:
+        cmd("systemctl", "--user", "unmask", "--runtime", ROUTER, check=False)
+
+    def start_fn() -> None:
+        cmd("systemctl", "--user", "start", ROUTER)
+        if restore_bridge:
+            cmd("systemctl", "--user", "start", "miniv-router-bridge.service")
+
+    def timer_start_fn(t: str) -> None:
+        cmd("systemctl", "--user", "start", t)
+
+    state_unlink_calls = {"n": 0}
+    sentinel_unlink_calls = {"n": 0}
+
+    def state_unlink_fn() -> None:
+        state_unlink_calls["n"] += 1
+        STATE.unlink(missing_ok=True)
+
+    def sentinel_unlink_fn() -> None:
+        sentinel_unlink_calls["n"] += 1
+        SENTINEL.unlink()
+
+    # Use SIGALRM-bounded probe_runner for true deadline enforcement.
+    return restore_with_budget(
+        state=state,
+        timeout_stop_sec_budget=timeout_stop_sec_budget,
+        health_poll=health_poll,
+        completion_probe=completion_probe,
+        loaded_alias_check=loaded_alias_check,
+        unmask_fn=unmask_fn,
+        start_fn=start_fn,
+        timer_start_fn=timer_start_fn,
+        state_unlink_fn=state_unlink_fn,
+        sentinel_unlink_fn=sentinel_unlink_fn,
+        health_poll_budget_sec=health_poll_budget,
+        completion_timeout_sec=completion_timeout,
+        probe_runner=_signal_based_probe_runner,
+    )
+
+
+class _NullCM:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

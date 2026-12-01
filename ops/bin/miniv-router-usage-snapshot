@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import re
+import statistics
+import subprocess
+import time
+from collections import Counter
+from pathlib import Path
+
+REQ = re.compile(r"proxying request to model (\S+)")
+TIMING = re.compile(
+    r"(?:prompt )?eval time =\s*([0-9.]+) ms /\s*([0-9]+) tokens .*?([0-9.]+) tokens per second"
+)
+MTP = re.compile(r"draft acceptance = ([0-9.]+)")
+
+
+def parse(text):
+    models = Counter()
+    pp, tg, mtp = [], [], []
+    for line in text.splitlines():
+        match = REQ.search(line)
+        if match:
+            models[match.group(1)] += 1
+        timing = TIMING.search(line)
+        if timing:
+            elapsed_ms, tokens, tps = float(timing.group(1)), int(timing.group(2)), float(timing.group(3))
+            # llama.cpp emits 1-token/0.00ms control rows as 1,000,000 tok/s.
+            # They are health/control artifacts, not workload throughput.
+            if tokens > 1 and elapsed_ms > 0:
+                (pp if "prompt eval time =" in line else tg).append(tps)
+        match = MTP.search(line)
+        if match:
+            mtp.append(float(match.group(1)) * 100)
+    avg = lambda values: round(sum(values) / len(values), 2) if values else None
+    median = lambda values: round(statistics.median(values), 2) if values else None
+    return {
+        "requests": sum(models.values()),
+        "requests_by_model": dict(models),
+        "samples": {"prefill": len(pp), "decode": len(tg), "mtp": len(mtp)},
+        "avg_prefill_tps": avg(pp),
+        "avg_decode_tps": avg(tg),
+        "median_prefill_tps": median(pp),
+        "median_decode_tps": median(tg),
+        "avg_mtp_accept_pct": avg(mtp),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        sample = "\n".join(
+            [
+                "proxying request to model coder",
+                "prompt eval time = 1 ms / 1 tokens (1 ms per token, 100.00 tokens per second)",
+                "eval time = 1 ms / 2 tokens (0.5 ms per token, 20.00 tokens per second)",
+                "eval time = 0.00 ms / 1 tokens (0.00 ms per token, 1000000.00 tokens per second)",
+                "draft acceptance = 0.75000",
+            ]
+        )
+        result = parse(sample)
+        assert result["requests_by_model"] == {"coder": 1}
+        assert result["avg_decode_tps"] == 20.0
+        assert result["median_decode_tps"] == 20.0
+        assert result["samples"]["decode"] == 1
+        assert result["avg_mtp_accept_pct"] == 75.0
+        print("self-test OK")
+        return
+
+    text = subprocess.check_output(
+        ["journalctl", "--user", "-u", "miniv-router.service", "--since", "24 hours ago", "--no-pager"],
+        text=True,
+        errors="replace",
+    )
+    result = parse(text)
+    result["timestamp_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    result["window"] = "24h"
+    result["note"] = "Strict acceptance and hours saved require workflow-level instrumentation; not inferred."
+    out = Path.home() / "__MINIV_STACK_HOME__/state/metrics"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "router-usage-latest.json").write_text(json.dumps(result, indent=2) + "\n")
+    with (out / "router-usage-history.jsonl").open("a") as handle:
+        handle.write(json.dumps(result) + "\n")
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

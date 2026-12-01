@@ -1,0 +1,35 @@
+From ac044e33a244900b66d8a8ec0af3426d30073d98 Mon Sep 17 00:00:00 2001
+From: MiniV Local Stack contributors <miniv-local-stack@users.noreply.github.com>
+Date: Tue, 13 Oct 2026 01:02:07 -0500
+Subject: [PATCH 3/5] server: never LRU-evict a model that is still loading
+
+With --models-max 1, a concurrent request for another model triggered
+unload_lru() while a child was mid-load; because is_running() counts
+LOADING as active, the loading instance was selected as LRU and
+force-killed, surfacing as HTTP 500 server_error to the client.
+Loading instances are now skipped by LRU selection; the competing
+request gets 'model limit reached, try again later' instead, and the
+in-flight load completes.
+---
+ tools/server/server-models.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
+index 2fd9519c1..6af62d62c 100644
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -721,6 +721,11 @@ void server_models::unload_lru() {
+         for (const auto & m : mapping) {
+             if (m.second.meta.is_running()) {
+                 count_active++;
++                // loading models are never LRU-evictable: force-killing a mid-load instance
++                // aborts the load with 500 server_error; competing requests get "try again later" instead
++                if (m.second.meta.status == SERVER_MODEL_STATUS_LOADING) {
++                    continue;
++                }
+                 if (m.second.meta.last_used < lru_last_used) {
+                     lru_model_name = m.first;
+                     lru_last_used = m.second.meta.last_used;
+-- 
+2.43.0
+

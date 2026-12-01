@@ -1,0 +1,11 @@
+[Unit]
+Description=Capture MiniV router usage hourly
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+Persistent=true
+Unit=miniv-router-usage-snapshot.service
+
+[Install]
+WantedBy=timers.target

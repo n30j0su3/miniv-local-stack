@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""MiniV Hermes local-model helper.
+
+Lists or switches the llama.cpp router model and updates Hermes config model.default.
+Intended for MiniV's local Hermes orchestrator using router http://127.0.0.1:9161.
+"""
+import argparse, json, re, sys, time, urllib.request
+from pathlib import Path
+
+BASE = "http://127.0.0.1:9161"
+CONFIG = Path.home() / ".hermes" / "config.yaml"
+
+
+def request(path, payload=None, timeout=60):
+    data = None if payload is None else json.dumps(payload).encode()
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(BASE + path, data=data, headers=headers)
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read() or b"{}")
+
+
+def models():
+    return request("/v1/models", timeout=30).get("data", [])
+
+
+def get_model(mid):
+    for model in models():
+        if model.get("id") == mid:
+            return model
+    return None
+
+
+def status(mid):
+    model = get_model(mid)
+    if not model:
+        return None, None
+    return (model.get("status") or {}).get("value"), (model.get("meta") or {}).get("n_ctx")
+
+
+def update_config(model_id, ctx):
+    path = CONFIG
+    text = path.read_text()
+    repl = {
+        "default": model_id,
+        "provider": "custom",
+        "base_url": BASE + "/v1",
+        "api_key": "not-needed",
+        "api_mode": "chat_completions",
+        "context_length": str(ctx or 65536),
+        "max_tokens": "8192",
+        "temperature": "0.6",
+    }
+    block = "model:\n" + "".join(f"  {k}: {v}\n" for k, v in repl.items())
+    text = re.sub(r"^model:\n(?:  .+\n)*", block, text, count=1, flags=re.M)
+    path.write_text(text)
+
+
+def wait_for(mid, target="loaded", limit=420):
+    last = None
+    for i in range(limit):
+        st, ctx = status(mid)
+        if st != last:
+            print(f"{mid}: {st} ctx={ctx} t={i}s", flush=True)
+            last = st
+        if st == target:
+            return ctx
+        if st == "failed":
+            raise SystemExit(f"{mid} failed to load")
+        time.sleep(1)
+    raise SystemExit(f"timeout waiting for {mid} -> {target}")
+
+
+def cmd_list(_args):
+    print(f"router: {BASE}")
+    for m in models():
+        st = (m.get("status") or {}).get("value", "?")
+        ctx = (m.get("meta") or {}).get("n_ctx") or "-"
+        print(f"{st:9s} ctx={ctx!s:>6s}  {m.get('id')}")
+
+
+def cmd_switch(args):
+    target = args.model
+    if not get_model(target):
+        raise SystemExit(f"unknown model: {target}")
+    # unload other loaded models first for max_instances=1 safety
+    for m in models():
+        mid = m.get("id")
+        st = (m.get("status") or {}).get("value")
+        if st == "loaded" and mid != target:
+            print(f"unload {mid}")
+            request("/models/unload", {"model": mid}, timeout=60)
+            wait_for(mid, "unloaded", 180)
+    st, ctx = status(target)
+    if st != "loaded":
+        print(f"load {target}")
+        request("/models/load", {"model": target}, timeout=60)
+        ctx = wait_for(target, "loaded", 420)
+    update_config(target, ctx)
+    print(f"Hermes config updated: {CONFIG}")
+    print(f"model.default={target} context_length={ctx}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="MiniV Hermes llama.cpp router model switcher")
+    sub = ap.add_subparsers(required=True)
+    p = sub.add_parser("list")
+    p.set_defaults(func=cmd_list)
+    p = sub.add_parser("switch")
+    p.add_argument("model")
+    p.set_defaults(func=cmd_switch)
+    args = ap.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

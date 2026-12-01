@@ -1,0 +1,13 @@
+[Unit]
+Description=MiniV Flash-Next Docker-only model gate
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=__MINIV_STACK_HOME__/lanes/bin/miniv-flash-container-gate
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only

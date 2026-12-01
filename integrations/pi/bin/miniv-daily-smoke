@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""MiniV daily Pi/router smoke + Phase 3 storage gate."""
+
+import json
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+BIN = HOME / ".local" / "bin"
+ROADMAP = HOME / "__MINIV_STACK_HOME__/state"
+STATE = HOME / ".local" / "state" / "miniv-diskmon"
+record = {
+    "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    "ok": False,
+}
+
+try:
+    doctor = subprocess.run(
+        [str(BIN / "pi-production"), "doctor"],
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    record["doctor_rc"] = doctor.returncode
+    record["doctor_ok"] = doctor.returncode == 0 and "FAIL " not in doctor.stdout
+
+    payload = json.dumps(
+        {
+            "model": "architect-35b-q6",
+            "messages": [{"role": "user", "content": "Respond exactly SMOKE_OK"}],
+            "temperature": 0,
+            "max_tokens": 64,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+    ).encode()
+    req = urllib.request.Request(
+        "http://127.0.0.1:9161/v1/chat/completions",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=90) as response:
+        data = json.loads(response.read().decode())
+        http_status = response.status
+    text = data["choices"][0]["message"]["content"].strip()
+    record.update(
+        {
+            "http": http_status,
+            "model": data.get("model"),
+            "response_marker": "SMOKE_OK" in text,
+            "finish_reason": data["choices"][0].get("finish_reason"),
+        }
+    )
+    runtime_ok = (
+        record["doctor_ok"]
+        and http_status == 200
+        and record["response_marker"]
+        and record["finish_reason"] == "stop"
+    )
+
+    storage = subprocess.run(
+        [
+            str(BIN / "miniv-diskmon"),
+            "--threshold",
+            "85",
+            "--state-dir",
+            str(STATE),
+        ],
+        text=True,
+        capture_output=True,
+        timeout=180,
+    )
+    record["storage_rc"] = storage.returncode
+    record["storage_ok"] = storage.returncode == 0
+    record["storage_alert"] = storage.returncode == 2
+    try:
+        storage_data = json.loads(storage.stdout)
+        record["storage"] = {
+            "root_used_pct": storage_data.get("root", {}).get("used_pct"),
+            "root_free_gb": storage_data.get("root", {}).get("free_gb"),
+            "gguf_size_gb": storage_data.get("gguf", {}).get("size_gb"),
+            "gguf_file_count": storage_data.get("gguf", {}).get("file_count"),
+            "threshold_pct": storage_data.get("threshold_pct"),
+            "trend": storage_data.get("trend", {}),
+            "action": storage_data.get("action"),
+        }
+    except json.JSONDecodeError:
+        record["storage_error"] = storage.stderr.strip()[:300] or "invalid-json"
+
+    record["ok"] = runtime_ok and record["storage_ok"]
+except Exception as exc:
+    record["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+
+out = ROADMAP / "smoke"
+out.mkdir(parents=True, exist_ok=True)
+(out / "daily-smoke-latest.json").write_text(json.dumps(record, indent=2) + "\n")
+with (out / "daily-smoke-history.jsonl").open("a") as handle:
+    handle.write(json.dumps(record) + "\n")
+print(json.dumps(record))
+raise SystemExit(0 if record["ok"] else 1)

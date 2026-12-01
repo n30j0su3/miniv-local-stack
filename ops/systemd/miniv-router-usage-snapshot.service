@@ -1,0 +1,7 @@
+[Unit]
+Description=Capture MiniV router usage metrics (24h)
+After=miniv-router.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/miniv-router-usage-snapshot

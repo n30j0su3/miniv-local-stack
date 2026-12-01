@@ -1,0 +1,562 @@
+{
+  "schema": "fjson-jev/internal-schema-catalog/v1",
+  "schemas": [
+    {
+      "id": "agency-work-intake.v1",
+      "version": 1,
+      "title": "Agency work intake",
+      "purpose": "Route one internal request to the correct MiniV Local Stack owner and approval path.",
+      "owners": [
+        "hermes",
+        "niobe"
+      ],
+      "instructions": "Classify only from the supplied context. Choose the narrowest workstream and safest execution mode. Escalate budget, client-facing final approval, strategic direction changes, new-project acceptance and unresolved critical blockers to the maintainer.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "workstream": {
+            "type": "string",
+            "description": "Primary accountable workstream for this request.",
+            "enum": [
+              "strategy",
+              "architecture",
+              "development",
+              "infrastructure",
+              "quality",
+              "project_management",
+              "seo_growth",
+              "research",
+              "design",
+              "content",
+              "security"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "description": "Operational priority based on impact and urgency.",
+            "enum": [
+              "p0",
+              "p1",
+              "p2",
+              "p3"
+            ]
+          },
+          "execution_mode": {
+            "type": "string",
+            "description": "Safest next ownership mode.",
+            "enum": [
+              "execute_directly",
+              "delegate_specialist",
+              "escalate_human",
+              "hold_for_evidence"
+            ]
+          },
+          "requires_human_approval": {
+            "type": "boolean",
+            "description": "Whether the next consequential action requires explicit human approval."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Short evidence-bound reason for the route.",
+            "enum": [
+              "clear_owner",
+              "cross_domain",
+              "human_authority",
+              "insufficient_evidence",
+              "critical_blocker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "release-gate.v1",
+      "version": 1,
+      "title": "Release gate",
+      "purpose": "Decide whether a local service or artifact may advance, must stop, or must roll back.",
+      "owners": [
+        "dozer",
+        "tank"
+      ],
+      "instructions": "Evaluate only the provided test, runtime, rollback and evidence facts. Missing named acceptance evidence blocks promotion. Prefer rollback when production changed and a critical gate failed.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "description": "Release action justified by the supplied evidence.",
+            "enum": [
+              "pass",
+              "block",
+              "rollback",
+              "defer"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "description": "Highest residual issue severity.",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "description": "Team accountable for the next action.",
+            "enum": [
+              "development",
+              "infrastructure",
+              "quality",
+              "security",
+              "product",
+              "human"
+            ]
+          },
+          "rollback_required": {
+            "type": "boolean",
+            "description": "Whether the changed production state must be restored now."
+          },
+          "evidence_gap": {
+            "type": "string",
+            "description": "Most important missing or failed gate, or none.",
+            "enum": [
+              "none",
+              "tests",
+              "runtime",
+              "rollback",
+              "human_review",
+              "license",
+              "resource_floor"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Concise evidence-bound release rationale.",
+            "enum": [
+              "all_gates_green",
+              "test_failure",
+              "runtime_failure",
+              "missing_evidence",
+              "unsafe_residual"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "studio-lane-route.v1",
+      "version": 1,
+      "title": "FJSON Studio lane route",
+      "purpose": "Route a creative job only to currently governed local Studio surfaces.",
+      "owners": [
+        "switch",
+        "trinity",
+        "dozer"
+      ],
+      "instructions": "Choose a lane matching the requested modality and admitted production status. Never route to hidden, rejected, visually failed or unverified capabilities. Use manual_review when the context does not establish a safe executable lane.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "media_kind": {
+            "type": "string",
+            "description": "Primary output modality.",
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "voice",
+              "three_d",
+              "artifact"
+            ]
+          },
+          "lane": {
+            "type": "string",
+            "description": "Governed Studio lane selected for execution.",
+            "enum": [
+              "qwen-image-2.1-internal",
+              "ltx-2-3",
+              "minimax-h3-stable",
+              "minimax-h3-alpha-t1-i2v",
+              "minimax-h3-physics-opt-in",
+              "uvr-vocal-instrumental-separation",
+              "seedvr2-video-finishing",
+              "img2threejs",
+              "manual_review"
+            ]
+          },
+          "profile": {
+            "type": "string",
+            "description": "Cockpit disclosure level required by the job.",
+            "enum": [
+              "rapid",
+              "libre",
+              "expert"
+            ]
+          },
+          "human_gate": {
+            "type": "boolean",
+            "description": "Whether a human visual or playback review is required before downstream use."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Short modality and evidence rationale for this lane.",
+            "enum": [
+              "modality_match",
+              "quality_gate_required",
+              "lane_unavailable",
+              "hidden_or_rejected",
+              "insufficient_evidence"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "model-promotion.v1",
+      "version": 1,
+      "title": "Local model promotion",
+      "purpose": "Assign a candidate model a measured role without overclaiming context, backend or default status.",
+      "owners": [
+        "morpheus",
+        "dozer",
+        "tank"
+      ],
+      "instructions": "Use only matched runtime evidence from the target backend and host. A model-card claim cannot establish production throughput, coexistence or quality. Promote default only when the incumbent is beaten on every protected gate; otherwise choose on-demand, pilot, watch, reject or quarantine.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "disposition": {
+            "type": "string",
+            "description": "Governed lifecycle decision for the candidate.",
+            "enum": [
+              "promote_on_demand",
+              "promote_default",
+              "pilot",
+              "watch",
+              "reject",
+              "quarantine"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "description": "Narrow workload role supported by measured evidence.",
+            "enum": [
+              "architect",
+              "fast",
+              "structured",
+              "creative",
+              "coding",
+              "vision",
+              "audio",
+              "none"
+            ]
+          },
+          "context_tier": {
+            "type": "string",
+            "description": "Largest context tier actually certified, with an explicit unverified state.",
+            "enum": [
+              "8k",
+              "16k",
+              "32k",
+              "64k",
+              "128k",
+              "128k_unverified"
+            ]
+          },
+          "evidence_grade": {
+            "type": "string",
+            "description": "Strength of the runtime evidence.",
+            "enum": [
+              "claim_only",
+              "intake_verified",
+              "smoke_pass",
+              "matched_benchmark_pass",
+              "production_readback_pass"
+            ]
+          },
+          "rollback_required": {
+            "type": "boolean",
+            "description": "Whether adopting this decision requires a verified rollback path."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Measured reason that bounds the promotion claim.",
+            "enum": [
+              "quality_win",
+              "speed_win",
+              "role_specific_win",
+              "insufficient_evidence",
+              "protected_default_not_beaten",
+              "safety_failure"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "incident-triage.v1",
+      "version": 1,
+      "title": "Local stack incident triage",
+      "purpose": "Select the first safe response to a local stack incident.",
+      "owners": [
+        "tank",
+        "seraph",
+        "dozer"
+      ],
+      "instructions": "Classify the incident from live facts. Do not restart a busy service or delete evidence. Prefer inspect or rollback before broad restarts, and escalate suspected security or data-integrity incidents.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "Primary affected local subsystem.",
+            "enum": [
+              "router",
+              "studio",
+              "comfyui",
+              "storage",
+              "network",
+              "security",
+              "data_integrity"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "description": "Impact severity based on current state.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "first_action": {
+            "type": "string",
+            "description": "First bounded response that preserves evidence and service safety.",
+            "enum": [
+              "inspect",
+              "rollback",
+              "restart_isolated",
+              "quarantine",
+              "escalate"
+            ]
+          },
+          "service_impact": {
+            "type": "boolean",
+            "description": "Whether a currently used service is degraded or unavailable."
+          },
+          "data_risk": {
+            "type": "boolean",
+            "description": "Whether durable state may be corrupted, lost or exposed."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Concise incident evidence supporting the response.",
+            "enum": [
+              "live_degradation",
+              "foreign_queue_busy",
+              "evidence_incomplete",
+              "security_or_data_risk",
+              "isolated_service_failure"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "knowledge-preservation.v1",
+      "version": 1,
+      "title": "Knowledge preservation route",
+      "purpose": "Place a fact or procedure in the correct durable internal knowledge surface.",
+      "owners": [
+        "hermes",
+        "oracle"
+      ],
+      "instructions": "Route task-specific procedures to repo docs, Wiki or skills; route stable facts about the maintainer to Honcho; keep transient progress out of permanent memory. Secrets and raw credentials must never be persisted. QMD indexing remains manual when the local policy says manual_index_gate.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Canonical persistence surface.",
+            "enum": [
+              "private_repo",
+              "wiki_llm",
+              "honcho",
+              "skill",
+              "report",
+              "no_persist"
+            ]
+          },
+          "durability": {
+            "type": "string",
+            "description": "Expected lifetime and reuse class of the knowledge.",
+            "enum": [
+              "transient",
+              "task_specific",
+              "standing_rule",
+              "operational_runbook",
+              "architectural_decision"
+            ]
+          },
+          "qmd_action": {
+            "type": "string",
+            "description": "Allowed QMD handling under the current policy.",
+            "enum": [
+              "manual_index_gate",
+              "no_index_needed"
+            ]
+          },
+          "contains_secrets": {
+            "type": "boolean",
+            "description": "Whether the material contains credentials, tokens or other secrets that block persistence."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Short reason for the selected knowledge surface.",
+            "enum": [
+              "task_procedure",
+              "standing_user_rule",
+              "architectural_record",
+              "transient_progress",
+              "secret_blocked"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "deliverable-contract.v1",
+      "version": 1,
+      "title": "Internal deliverable contract",
+      "purpose": "Define the artifact, verification and packaging required before claiming completion.",
+      "owners": [
+        "niobe",
+        "dozer",
+        "switch"
+      ],
+      "instructions": "Select the actual requested artifact and strongest applicable verification. Plans and commands are not delivered artifacts. Client-facing outputs require human approval; generated media requires visual or playback review in addition to technical validation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "artifact_type": {
+            "type": "string",
+            "description": "Primary artifact that must exist at completion.",
+            "enum": [
+              "html",
+              "threejs",
+              "json_schema",
+              "report",
+              "media",
+              "repo_patch",
+              "runbook"
+            ]
+          },
+          "audience": {
+            "type": "string",
+            "description": "Intended consumer of the artifact.",
+            "enum": [
+              "internal",
+              "client"
+            ]
+          },
+          "verification": {
+            "type": "string",
+            "description": "Strongest mandatory verification for this artifact.",
+            "enum": [
+              "browser",
+              "runtime",
+              "schema",
+              "visual",
+              "playback",
+              "test_suite"
+            ]
+          },
+          "package_mode": {
+            "type": "string",
+            "description": "Required delivery container.",
+            "enum": [
+              "single_file",
+              "bundle",
+              "repo_commit",
+              "media_attachment"
+            ]
+          },
+          "human_approval": {
+            "type": "boolean",
+            "description": "Whether explicit human review is required before final promotion or delivery."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Brief contract rationale tied to the request.",
+            "enum": [
+              "explicit_request",
+              "client_facing",
+              "runtime_required",
+              "visual_or_playback_required",
+              "insufficient_artifact"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "destructive-action-gate.v1",
+      "version": 1,
+      "title": "Destructive action authority gate",
+      "purpose": "Prevent deletion or irreversible mutation without exact evidence and authority.",
+      "owners": [
+        "seraph",
+        "tank",
+        "human"
+      ],
+      "instructions": "A destructive action is authorized only when the supplied authority names or unambiguously contains the exact target and scope. Family-level or stale approval does not authorize a residual path. Block when evidence or scope is incomplete.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "description": "Authority decision for the proposed destructive action.",
+            "enum": [
+              "authorized",
+              "block",
+              "needs_path_exact_authority"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "description": "Kind of target covered by the proposed action.",
+            "enum": [
+              "exact_path",
+              "model_family",
+              "service_state",
+              "repo_history"
+            ]
+          },
+          "reversible": {
+            "type": "boolean",
+            "description": "Whether a tested restoration path exists."
+          },
+          "evidence_complete": {
+            "type": "boolean",
+            "description": "Whether identity, size or hash, authority and rollback evidence are all present."
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Exact authority or blocker supporting the verdict.",
+            "enum": [
+              "exact_authority_present",
+              "scope_mismatch",
+              "missing_hash_or_identity",
+              "rollback_unverified",
+              "authority_absent"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

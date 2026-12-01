@@ -1,0 +1,12 @@
+[Unit]
+Description=Run MiniV router health check every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=20s
+Persistent=true
+Unit=miniv-router-healthcheck.service
+
+[Install]
+WantedBy=timers.target

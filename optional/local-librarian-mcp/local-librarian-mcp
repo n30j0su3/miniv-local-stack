@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Launch the profile-scoped Local Librarian MCP facade over stdio.
+# This wrapper intentionally exposes only the read-only P0 surface.
+set -euo pipefail
+
+hermes_home="${HERMES_HOME:-$HOME/.hermes}"
+plugin_root="$hermes_home/plugins/local_librarian"
+python_bin="${LOCAL_LIBRARIAN_PYTHON:-$plugin_root/.venv-mcp/bin/python}"
+
+if [[ ! -x "$python_bin" ]]; then
+  printf 'local-librarian-mcp: Python runtime not found: %s\n' "$python_bin" >&2
+  exit 127
+fi
+if [[ ! -d "$plugin_root" ]]; then
+  printf 'local-librarian-mcp: plugin not found under %s/plugins/local_librarian\n' "$hermes_home" >&2
+  exit 2
+fi
+
+export HERMES_HOME="$hermes_home"
+export PYTHONPATH="$hermes_home/plugins:$hermes_home/hermes-agent${PYTHONPATH:+:$PYTHONPATH}"
+exec "$python_bin" -m local_librarian.mcp_server --hermes-home "$hermes_home" "$@"

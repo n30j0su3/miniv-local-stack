@@ -1,0 +1,24 @@
+# build artifacts of the engine (the installer clones upstream under <prefix>/engine/src)
+engine/src/
+engine/*/build-*/
+*.o
+*.so
+*.gguf
+
+# installed/runtime state (never commit)
+*.bak-*
+*.log
+*.jsonl
+state/
+.cache/
+__pycache__/
+*.pyc
+node_modules/
+site/
+.venv/
+*.egg-info/
+
+# editor
+.idea/
+.vscode/
+.DS_Store

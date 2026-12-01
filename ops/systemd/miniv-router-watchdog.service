@@ -1,0 +1,8 @@
+[Unit]
+Description=MiniV router truth watchdog (health + model state + content recovery)
+After=miniv-router.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 __MINIV_STACK_HOME__/bin/miniv-router-watchdog.py
+TimeoutStartSec=420

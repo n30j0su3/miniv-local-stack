@@ -1,0 +1,14 @@
+[Unit]
+Description=MiniV llama.cpp lane %i
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=__MINIV_STACK_HOME__/lanes
+ExecStart=__MINIV_STACK_HOME__/lanes/bin/miniv-start-lane %i
+Restart=on-failure
+RestartSec=5
+Environment=GGML_VK_DISABLE_COOPMAT=0
+
+[Install]
+WantedBy=default.target

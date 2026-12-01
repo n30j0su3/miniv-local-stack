@@ -1,0 +1,7 @@
+[Unit]
+Description=Build MiniV economic and quality scorecard by lane
+After=miniv-router-usage-snapshot.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/miniv-lane-scorecard

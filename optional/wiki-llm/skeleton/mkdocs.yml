@@ -1,0 +1,17 @@
+site_name: Wiki-LLM
+site_description: Local knowledge base served over HTTP for humans and agents.
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+    - search.highlight
+plugins:
+  - search
+markdown_extensions:
+  - admonition
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+nav:
+  - Home: index.md

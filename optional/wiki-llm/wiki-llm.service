@@ -1,0 +1,15 @@
+[Unit]
+Description=Wiki-LLM MiniV MkDocs Serve
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__MINIV_STACK_HOME__/optional/wiki-llm/wiki
+ExecStart=__MINIV_STACK_HOME__/optional/wiki-llm/wiki/.venv/bin/mkdocs serve --dev-addr=127.0.0.1:9120 --no-livereload
+Restart=always
+RestartSec=10
+MemoryMax=768M
+MemorySwapMax=0
+
+[Install]
+WantedBy=default.target

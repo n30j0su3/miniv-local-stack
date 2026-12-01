@@ -1,0 +1,25 @@
+From 614021599615e4113294d274011f3401f9f638fe Mon Sep 17 00:00:00 2001
+From: MiniV Local Stack contributors <miniv-local-stack@users.noreply.github.com>
+Date: Tue, 22 Sep 2026 10:36:44 -0500
+Subject: [PATCH 2/5] Fix decision output reservation for normal slot
+
+---
+ common/common.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/common/common.cpp b/common/common.cpp
+index 2ad668324..9796dbd6c 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -1686,7 +1686,7 @@ struct llama_context_params common_context_params_to_llama(const common_params &
+     cparams.n_ctx             = params.n_ctx;
+     cparams.n_seq_max         = params.n_parallel + params.n_seq_decision;
+     cparams.n_rs_seq          = params.speculative.need_n_rs_seq();
+-    cparams.n_outputs_max     = std::max({params.n_outputs_max, params.n_parallel, params.n_seq_decision, 1});
++    cparams.n_outputs_max     = std::max({params.n_outputs_max, params.n_parallel + params.n_seq_decision, 1});
+     cparams.n_batch           = params.n_batch;
+     cparams.n_ubatch          = params.n_ubatch;
+     cparams.n_threads         = params.cpuparams.n_threads;
+-- 
+2.43.0
+

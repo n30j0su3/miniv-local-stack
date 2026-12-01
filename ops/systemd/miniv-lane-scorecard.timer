@@ -1,0 +1,10 @@
+[Unit]
+Description=Build MiniV lane scorecard daily
+
+[Timer]
+OnCalendar=*-*-* 23:45:00
+Persistent=true
+Unit=miniv-lane-scorecard.service
+
+[Install]
+WantedBy=timers.target

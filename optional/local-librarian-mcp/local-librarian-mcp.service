@@ -1,0 +1,16 @@
+[Unit]
+Description=Local Librarian read-only MCP facade
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=HERMES_HOME=%h/.hermes
+ExecStart=%h/.local/bin/local-librarian-mcp --transport streamable-http --host 127.0.0.1 --port 8787 --token-file %h/.hermes/local_librarian/mcp.token
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

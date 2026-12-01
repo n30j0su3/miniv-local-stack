@@ -1,0 +1,60 @@
+From 8326a47b7bd7b7ec0024115ecc983085ffcc744e Mon Sep 17 00:00:00 2001
+From: MiniV Local Stack contributors <miniv-local-stack@users.noreply.github.com>
+Date: Tue, 13 Oct 2026 02:19:17 -0500
+Subject: [PATCH 4/5] server: 503 (retryable) when models_max blocks a switch
+ during an in-flight load
+
+Returning 500 server_error was indistinguishable from a real failure for
+router clients such as Pi. Capacity rejections are now explicit 503s with
+a clear message; the in-flight load is still never evicted.
+---
+ tools/server/server-models.cpp | 26 ++++++++++++++++++++++++--
+ 1 file changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
+index 6af62d62c..8202afa5f 100644
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -1573,7 +1573,17 @@ void server_models_routes::init_routes() {
+             return error_res;
+         }
+         if (autoload) {
+-            models.ensure_model_ready(name);
++            try {
++                models.ensure_model_ready(name);
++            } catch (const std::runtime_error & e) {
++                if (std::string(e.what()).find("model limit reached") != std::string::npos) {
++                    auto err = format_error_response("another model is loading; retry shortly", ERROR_TYPE_SERVER);
++                    err["code"] = 503; // retryable: an in-flight load must not be evicted (see unload_lru guard)
++                    res_err(error_res, err);
++                    return error_res;
++                }
++                throw;
++            }
+         }
+         return models.proxy_request(req, method, name, false);
+     };
+@@ -1593,7 +1603,19 @@ void server_models_routes::init_routes() {
+         // this request instead of leaving an orphan generation
+         std::string conv_id = server_stream_conv_id_from_headers(req.headers);
+         uint64_t ticket = models.conv_models.remember(conv_id, name);
+-        bool waited = autoload && models.ensure_model_ready(name);
++        bool waited = false;
++        try {
++            waited = autoload && models.ensure_model_ready(name);
++        } catch (const std::runtime_error & e) {
++            if (std::string(e.what()).find("model limit reached") != std::string::npos) {
++                models.conv_models.forget(conv_id);
++                auto err = format_error_response("another model is loading; retry shortly", ERROR_TYPE_SERVER);
++                err["code"] = 503; // retryable: an in-flight load must not be evicted (see unload_lru guard)
++                res_err(error_res, err);
++                return error_res;
++            }
++            throw;
++        }
+         if (ticket != 0 && !models.conv_models.alive(conv_id, ticket)) {
+             SRV_INF("request for conv_id=%s cancelled while model name=%s was loading\n",
+                     conv_id.c_str(), name.c_str());
+-- 
+2.43.0
+
