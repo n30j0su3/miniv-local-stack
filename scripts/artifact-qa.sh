@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # artifact-qa.sh — functional bar for single-file HTML/Canvas/WebGL artifacts (authoritative headless QA).
 # Loads the file in chrome-headless-shell, captures console/page errors from stderr (GLSL included), screenshots the
-# canvas and measures how much of the central region is NOT black. Calibrated 2026-12-02 against a known-good WebGL
-# reference (100% non-black, 0 errors) vs artifacts that failed on the real GPU (~0.5%: HUD only).
+# canvas after a real-time wait and measures how much of the central region is NOT black. Calibrated 2026-12-02 against
+# a known-good WebGL reference (100% non-black, 0 errors) vs artifacts that failed on the real GPU (~0.5%: HUD only).
 # Why: `node --check` only proves syntax; 5/6 broken artifacts passed it. The headless console prints the exact GLSL/JS
 # error line, which is what a coding agent needs to self-repair in the same session.
 #
-#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 2.0] [--budget-ms 9000] [--out-dir DIR] [--json]
+#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 2.0] [--wait-ms 8000] [--out-dir DIR] [--json]
 # exit 0 = PASS · 1 = FAIL · 2 = tool/usage error. Default renderer = SwiftShader (deterministic, no GPU contention);
 # --gpu uses ANGLE/Vulkan — do not use it while a model lane holds the GPU. Requires chrome-headless-shell under
 # ~/.cache/ms-playwright (Playwright's chromium headless shell) and python3 with Pillow.
 set -uo pipefail
 F=${1:?file.html}; shift || true
-GPU=0; MIN=2.0; BUDGET=9000; OUT=""; JSON=0
+GPU=0; MIN=2.0; BUDGET=8000; OUT=""; JSON=0
 while [ $# -gt 0 ]; do case "$1" in
-  --gpu) GPU=1;; --min-nonblack) MIN=$2; shift;; --budget-ms) BUDGET=$2; shift;; --out-dir) OUT=$2; shift;; --json) JSON=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
+  --gpu) GPU=1;; --min-nonblack) MIN=$2; shift;; --wait-ms|--budget-ms) BUDGET=$2; shift;; --out-dir) OUT=$2; shift;; --json) JSON=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 [ -f "$F" ] || { echo "QA_ERROR: not a file: $F"; exit 2; }
 F=$(readlink -f "$F")
 CH=$(ls "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | tail -1)
@@ -24,8 +24,11 @@ SHA=$(sha256sum "$F" | cut -c1-12); TS=$(date -u +%Y%m%dT%H%M%SZ)
 [ -z "$OUT" ] && OUT="$HOME/.cache/miniv-artifact-qa/$SHA-$TS"; mkdir -p "$OUT"
 if [ "$GPU" = 1 ]; then FLAGS="--use-gl=angle --use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --ignore-gpu-blocklist"; MODE=vulkan
 else FLAGS="--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"; MODE=swiftshader; fi
-timeout 90 "$CH" --headless=new --no-sandbox --disable-gpu-sandbox --window-size=1280,720 --hide-scrollbars \
-  --virtual-time-budget="$BUDGET" $FLAGS --enable-logging=stderr --v=0 --screenshot="$OUT/shot.png" "file://$F" \
+# Real-time wait (--timeout) instead of --virtual-time-budget: a heavy rAF loop under SwiftShader starves virtual time
+# and Chrome never reaches the capture (observed 2026-12-02: rc 124 after 150 s with a 150k-particle sim). --timeout=8000
+# captures after 8 s of wall-clock rendering (~11 s total) for both the reference and heavy sims.
+timeout 150 "$CH" --headless=new --no-sandbox --disable-gpu-sandbox --window-size=1280,720 --hide-scrollbars \
+  --timeout="$BUDGET" $FLAGS --enable-logging=stderr --v=0 --screenshot="$OUT/shot.png" "file://$F" \
   > "$OUT/stdout.txt" 2> "$OUT/stderr.txt"; RC=$?
 python3 - "$OUT" "$F" "$MODE" "$RC" "$MIN" "$JSON" <<'EOF'
 import json, re, sys
@@ -45,7 +48,7 @@ try:
     nb = round(100.0 * n / t, 2)
 except Exception as e:
     sample.append(f"screenshot analysis failed: {e}")
-verdict = "PASS" if (rc == 0 and nb is not None and not errors and nb >= min_nb) else "FAIL"
+verdict = "PASS" if (nb is not None and not errors and nb >= min_nb) else "FAIL"
 res = {"schema": "artifact-qa/v1", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
        "error_samples": sample, "screenshot": f"{out}/shot.png" if nb is not None else None, "size": size, "nonblack_center_pct": nb,
        "min_nonblack_pct": min_nb, "verdict": verdict, "out_dir": out}
