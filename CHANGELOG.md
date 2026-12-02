@@ -2,6 +2,13 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-02: artefactos grandes con agentes locales + `scripts/artifact-qa.sh`
+- **`scripts/artifact-qa.sh`**: QA headless autoritativo para HTML/Canvas/WebGL (Chrome headless + consola con GLSL + % de
+  canvas con contenido; PASS/FAIL). Calibrado contra una referencia que renderiza y artefactos que fallaron en GPU real.
+- **`docs/lessons-2026-12-02.md`**: por qué 0/9 lanes produjeron un artefacto funcional (presupuesto de salida vs
+  razonamiento, `write` gigante descartado → bucle, `node --check` ≠ QA, entorno de prueba) y el fix de cada causa.
+- **`integrations/pi/README.md`**: `maxTokens` por lane, escritura por partes y QA real antes de cerrar.
+
 ### README: resumen rápido, marca FreakingJSON e inicio rápido claro
 - **Portada con imagen y marca.** Hero SVG original (`docs/assets/hero.svg`, sin recursos remotos ni librerías) con la
   paleta de FreakingJSON; el README abre con un **resumen en 30 segundos** (qué es / para quién / qué obtienes /

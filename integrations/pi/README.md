@@ -1,5 +1,13 @@
 # Integración con Pi (agente de código)
 
+## Tareas de artefactos grandes (HTML/JS ≥ 8 KB): presupuesto, partes y QA real
+- Dimensiona `maxTokens` por lane: un archivo de 30–40 KB son ~10 k tokens de salida *antes* de razonar. 8 192 se agota
+  (finish `length`, cero tool calls, o un `write` descartado que deriva en bucle). 16 384 para lanes de 64K+, 12 288 para 32–40K.
+- Reglas en `AGENTS.md`: `write` con esqueleto funcional ≤ 5 k tokens + `edit`s por secciones; si un tool call se descarta
+  por `length`, dividir (no repetir); tras un turno `length` sin tool calls, dejar de razonar y ejecutar.
+- Antes de cerrar: `bash scripts/artifact-qa.sh <file>` hasta `PASS` (0 errores de consola, GLSL incluido, y canvas con
+  contenido). `node --check` solo prueba sintaxis. Detalle y evidencia en [`docs/lessons-2026-12-02.md`](../../docs/lessons-2026-12-02.md).
+
 Extensiones de [Pi](https://github.com/earendil-works/pi-mono) que hacen que un agente trabaje **con** el router en
 lugar de contra él. Son ejemplos funcionales: adapta ids de lane/puertos a tu `lanes/config/miniv-lanes.json`.
 
