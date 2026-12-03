@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # artifact-qa.sh — functional bar for single-file HTML/Canvas/WebGL artifacts (authoritative headless QA).
-# Loads the file in chrome-headless-shell, captures console/page errors from stderr (GLSL included), screenshots the
-# canvas after a real-time wait and measures how much of the central region is NOT black. Calibrated 2026-12-02 against
-# a known-good WebGL reference (100% non-black, 0 errors) vs artifacts that failed on the real GPU (~0.5%: HUD only).
-# Why: `node --check` only proves syntax; 5/6 broken artifacts passed it. The headless console prints the exact GLSL/JS
-# error line, which is what a coding agent needs to self-repair in the same session.
-# 2026-12-03: default --min-nonblack raised 2.0 -> 10.0. UI chrome alone (HUD plus a centered error banner) measured
-# 2.24% in the central region with a pure black canvas, so 2% let a banner pass as "rendered". Override per run.
+# Loads the file in chrome-headless-shell, captures console/page errors from stderr, screenshots the canvas and measures
+# how much of the central canvas region is NOT black. Calibrated 2026-12-02: supernova-engine-3d.html (reference) = PASS
+# (100% non-black, 0 errors) vs artifacts that failed on the real GPU (~0.5%: HUD only).
+# 2026-12-03: default --min-nonblack 2.0 -> 10.0. UI chrome alone (HUD + a centered error banner) measured 2.24% in the
+# central region with a pure black canvas (27b-v31 round 2); 2% let a banner pass as "rendered". Override with --min-nonblack.
+# 2026-12-03 (2): pixels alone are not enough. A LARGE boot-failure card ("WEBGL2 NO DISPONIBLE ... GLSL ERROR: 0:8: 'uAtt' :
+# undeclared identifier", canvas hidden at its default 300x150) measured 58.61% non-black and PASSED (flash-fast round 2b):
+# the longer the error text, the more "non-black". A second pass (same wait, same flags) reads the text the user actually
+# sees (document.body.innerText + title, over CDP via scripts/artifact-qa-dom.mjs); any visible failure banner fails the
+# artifact regardless of the pixel figure, and a missing probe result is QA_ERROR (fail-closed). innerText is used on purpose:
+# a --dump-dom parse cannot see computed styles and mistook a CSS-hidden error template for a visible one (expert-cache).
+# Schema miniv-artifact-qa/v2 (superset of the v1 keys).
 #
 #   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 10.0] [--wait-ms 8000] [--out-dir DIR] [--json]
 # exit 0 = PASS · 1 = FAIL · 2 = tool/usage error. Default renderer = SwiftShader (deterministic, no GPU contention);
-# --gpu uses ANGLE/Vulkan — do not use it while a model lane holds the GPU. Requires chrome-headless-shell under
-# ~/.cache/ms-playwright (Playwright's chromium headless shell) and python3 with Pillow.
+# --gpu uses ANGLE/Vulkan — do not use it while a model lane holds the GPU.
+# Needs chrome-headless-shell under ~/.cache/ms-playwright, python3 with Pillow and Node >= 22 (built-in WebSocket).
 set -uo pipefail
 F=${1:?file.html}; shift || true
 GPU=0; MIN=10.0; BUDGET=8000; OUT=""; JSON=0
@@ -22,6 +27,10 @@ F=$(readlink -f "$F")
 CH=$(ls "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | tail -1)
 [ -x "$CH" ] || { echo "QA_ERROR: chrome-headless-shell not found under ~/.cache/ms-playwright"; exit 2; }
 python3 -c "import PIL" 2>/dev/null || { echo "QA_ERROR: python3 PIL missing"; exit 2; }
+NODE=$(command -v node 2>/dev/null || true)
+[ -x "$NODE" ] || { echo "QA_ERROR: node not found on PATH (scripts/artifact-qa-dom.mjs needs Node >= 22)"; exit 2; }
+DOMPROBE="$(dirname "$(readlink -f "$0")")/artifact-qa-dom.mjs"
+[ -f "$DOMPROBE" ] || { echo "QA_ERROR: artifact-qa-dom.mjs not found next to this script"; exit 2; }
 SHA=$(sha256sum "$F" | cut -c1-12); TS=$(date -u +%Y%m%dT%H%M%SZ)
 [ -z "$OUT" ] && OUT="$HOME/.cache/miniv-artifact-qa/$SHA-$TS"; mkdir -p "$OUT"
 if [ "$GPU" = 1 ]; then FLAGS="--use-gl=angle --use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --ignore-gpu-blocklist"; MODE=vulkan
@@ -32,10 +41,12 @@ else FLAGS="--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader -
 timeout 150 "$CH" --headless=new --no-sandbox --disable-gpu-sandbox --window-size=1280,720 --hide-scrollbars \
   --timeout="$BUDGET" $FLAGS --enable-logging=stderr --v=0 --screenshot="$OUT/shot.png" "file://$F" \
   > "$OUT/stdout.txt" 2> "$OUT/stderr.txt"; RC=$?
-python3 - "$OUT" "$F" "$MODE" "$RC" "$MIN" "$JSON" <<'EOF'
+# Second pass: the text the page SHOWS after the same wait (see header). Fail-closed when the probe yields nothing.
+timeout 90 "$NODE" "$DOMPROBE" "$CH" "$F" "$BUDGET" $FLAGS > "$OUT/dom-text.json" 2> "$OUT/dom-stderr.txt"; DRC=$?
+python3 - "$OUT" "$F" "$MODE" "$RC" "$DRC" "$MIN" "$JSON" <<'EOF'
 import json, re, sys
 from PIL import Image
-out, f, mode, rc, min_nb, js = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), float(sys.argv[5]), sys.argv[6] == "1"
+out, f, mode, rc, drc, min_nb, js = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]), sys.argv[7] == "1"
 err = re.compile(r"Uncaught|ERROR:|Error:|INVALID_OPERATION|INVALID_VALUE|INVALID_ENUM|CONTEXT_LOST_WEBGL|shader|Shader|is not defined|not a function|Cannot read", re.I)
 lines = [l for l in open(f"{out}/stderr.txt", errors="replace") if "CONSOLE" in l]
 errors = [l for l in lines if err.search(l.split('"', 2)[1] if l.count('"') >= 2 else l)]
@@ -50,12 +61,32 @@ try:
     nb = round(100.0 * n / t, 2)
 except Exception as e:
     sample.append(f"screenshot analysis failed: {e}")
-verdict = "PASS" if (nb is not None and not errors and nb >= min_nb) else "FAIL"
-res = {"schema": "artifact-qa/v1", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
+# Visible failure banners: searched ONLY in the text the user sees (title + body.innerText), never in scripts or hidden nodes.
+BOOT = re.compile(r"no disponible|no se pudo inicializar|GLSL ERROR|Shader Error|ERROR: \d+:\d+:|\bBOOTFAIL\b|Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError)|WebGL2? (?:is )?not (?:available|supported)|CONTEXT_LOST", re.I)
+boot, dom_status, dom_bytes, title = [], "unavailable", 0, None
+try:
+    dom = json.load(open(f"{out}/dom-text.json"))
+    if dom.get("ok"):
+        title = dom.get("title")
+        visible = " ".join(((dom.get("title") or "") + " " + (dom.get("text") or "")).split()); dom_bytes = len(visible)
+        for m in BOOT.finditer(visible):
+            boot.append(visible[max(0, m.start() - 60):m.end() + 100])
+            if len(boot) >= 3: break
+        dom_status = "ok"
+    else:
+        sample.append(f"dom probe failed: {dom.get('error')}")
+except Exception as e:
+    sample.append(f"dom probe output unreadable: {e}")
+if dom_status != "ok": verdict = "QA_ERROR"
+else: verdict = "PASS" if (nb is not None and not errors and not boot and nb >= min_nb) else "FAIL"
+res = {"schema": "artifact-qa/v2", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
        "error_samples": sample, "screenshot": f"{out}/shot.png" if nb is not None else None, "size": size, "nonblack_center_pct": nb,
-       "min_nonblack_pct": min_nb, "verdict": verdict, "out_dir": out}
+       "min_nonblack_pct": min_nb, "verdict": verdict, "dom_probe": dom_status, "dom_rc": drc, "visible_text_chars": dom_bytes,
+       "page_title": title, "boot_banner": boot, "out_dir": out}
 json.dump(res, open(f"{out}/qa.json", "w"), indent=1)
 if js: print(json.dumps(res))
-else: print(f"{verdict}  nonblack_center={nb}% (min {min_nb}%)  console_errors={len(errors)}  mode={mode}  -> {out}/qa.json"); [print("   ", s) for s in sample]
-sys.exit(0 if verdict == "PASS" else 1)
+else:
+    print(f"{verdict}  nonblack_center={nb}% (min {min_nb}%)  console_errors={len(errors)}  boot_banner={len(boot)}  dom_probe={dom_status}  mode={mode}  -> {out}/qa.json")
+    [print("   ", s) for s in sample + ["BOOT: " + b for b in boot]]
+sys.exit(0 if verdict == "PASS" else (2 if verdict == "QA_ERROR" else 1))
 EOF
