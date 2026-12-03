@@ -22,7 +22,15 @@
 #   reads (a CSS animation satisfies `motion` while the simulation itself is frozen; one extra read 3 s later before verdict,
 #   because a software renderer can take longer than 1.2 s per frame), and an interaction smoke moves every range input and
 #   clicks up to two buttons (nova/reset/reiniciar): any NEW exception or console error afterwards fails the artifact.
-# Schema artifact-qa/v3.1 (superset of the v3 keys).
+# 2026-12-03 (3.2), after the round-3 flash-fast session timed out with ONE blind QA iteration: the GLSL compiler writes its
+#   messages to stderr as `ERROR: <line>:<col>: ...` (NOT as console messages), so the verdict line showed three identical
+#   "getUniformLocation: program not linked" samples and hid the cause (a vec2 assigned to a vec3 in the background shader);
+#   and the page's own error overlay ("ERROR DE SOMBRA - No se pudo enlazar el programa grafico.") matched no banner pattern.
+#   a) glsl_errors: compiler messages from stderr, deduped, printed FIRST in the verdict line and stored in qa.json (any one
+#      fails the artifact, even in a shader that is never used).
+#   b) error_classes: console errors deduped by message WITH counts (classes, not N identical samples).
+#   c) the banner scan also matches overlay wordings seen in the wild (no se pudo enlazar/compilar, ERROR DE SOMBRA/SHADER).
+# Schema artifact-qa/v3.2 (superset of the v3.1 keys).
 #
 #   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 10.0] [--wait-ms 8000] [--allow-static] [--allow-debug] [--require-stats] [--out-dir DIR] [--json]
 # exit 0 = PASS · 1 = FAIL · 2 = tool/usage error. Default renderer = SwiftShader (deterministic, no GPU contention);
@@ -65,6 +73,24 @@ err = re.compile(r"Uncaught|ERROR:|Error:|INVALID_OPERATION|INVALID_VALUE|INVALI
 lines = [l for l in open(f"{out}/stderr.txt", errors="replace") if "CONSOLE" in l]
 errors = [l for l in lines if err.search(l.split('"', 2)[1] if l.count('"') >= 2 else l)]
 sample = [re.sub(r"^\[[^\]]*\]\s*", "", l)[:220] for l in errors[:3]]
+# v3.2 a) GLSL compiler messages: Chrome prints them to stderr as `ERROR: <line>:<col>: <msg>`; they are NOT console messages.
+GLSL = re.compile(r"ERROR:\s*(\d+:\d+):\s*(.*)")
+glsl = []
+for l in open(f"{out}/stderr.txt", errors="replace"):
+    if "CONSOLE" in l: continue
+    m = GLSL.search(l)
+    if m:
+        t = re.sub(r"\s+", " ", m.group(1) + ": " + m.group(2)).strip()[:220]
+        if t not in glsl: glsl.append(t)
+        if len(glsl) >= 6: break
+# v3.2 b) console error CLASSES with counts (deduped by message), not N identical samples.
+def cls(l):
+    m = re.search(r'\]\s*"(.*)", source:', l)
+    return re.sub(r"\s+", " ", (m.group(1) if m else re.sub(r"^\[[^\]]*\]\s*", "", l))).strip()[:200]
+cnt = {}
+for l in errors: c = cls(l); cnt[c] = cnt.get(c, 0) + 1
+classes = [{"count": n, "text": c} for c, n in sorted(cnt.items(), key=lambda kv: -kv[1])]
+sample = glsl + ["x%d %s" % (d["count"], d["text"]) for d in classes[:4]]
 nb = None; size = None
 try:
     im = Image.open(f"{out}/shot.png").convert("RGB"); w, h = im.size; px = im.load(); size = f"{w}x{h}"
@@ -76,7 +102,7 @@ try:
 except Exception as e:
     sample.append(f"screenshot analysis failed: {e}")
 # Visible failure banners: searched ONLY in the text the user sees (title + body.innerText), never in scripts or hidden nodes.
-BOOT = re.compile(r"no disponible|no se pudo inicializar|GLSL ERROR|Shader Error|ERROR: \d+:\d+:|\bBOOTFAIL\b|Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError)|WebGL2? (?:is )?not (?:available|supported)|CONTEXT_LOST", re.I)
+BOOT = re.compile(r"no disponible|no se pudo inicializar|no se pudo (?:enlazar|compilar)|GLSL ERROR|Shader Error|ERROR: \d+:\d+:|\bBOOTFAIL\b|\bERROR DE (?:SOMBRA|SHADER|WEBGL)\b|\bSHADER (?:COMPILE |LINK )?(?:ERROR|FAILED)\b|shader (?:compilation|linking|compile|link) (?:error|failed)|Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError)|WebGL2? (?:is )?not (?:available|supported)|CONTEXT_LOST", re.I)
 boot, dom_status, dom_bytes, title = [], "unavailable", 0, None
 exc, motion, st, inter = [], None, None, None
 try:
@@ -105,6 +131,7 @@ reasons = []
 if nb is None: reasons.append("no screenshot")
 elif nb < min_nb: reasons.append(f"non-black {nb}% < {min_nb}%")
 if errors: reasons.append(f"{len(errors)} console error(s) from stderr")
+if glsl: reasons.append(f"{len(glsl)} GLSL compiler error(s)")
 if boot: reasons.append("visible failure banner")
 if exc: reasons.append(f"{dom.get('errorCount', len(exc))} uncaught exception(s)/console error(s)")
 if motion is not None and not motion.get("changed") and not allow_static: reasons.append("static page (two captures identical)")
@@ -127,8 +154,8 @@ if require_stats:
         reasons.append("interaction script error: " + str(inter["jsErrors"][0])[:80])
 if dom_status != "ok": verdict = "QA_ERROR"
 else: verdict = "PASS" if not reasons else "FAIL"
-res = {"schema": "artifact-qa/v3.1", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
-       "error_samples": sample, "screenshot": f"{out}/shot.png" if nb is not None else None, "size": size, "nonblack_center_pct": nb,
+res = {"schema": "artifact-qa/v3.2", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
+       "error_samples": sample, "glsl_errors": glsl, "error_classes": classes[:8], "screenshot": f"{out}/shot.png" if nb is not None else None, "size": size, "nonblack_center_pct": nb,
        "min_nonblack_pct": min_nb, "verdict": verdict, "fail_reasons": reasons, "dom_probe": dom_status, "dom_rc": drc, "visible_text_chars": dom_bytes,
        "page_title": title, "boot_banner": boot, "exceptions": exc, "motion": motion, "debug_markers": dbg,
        "allow_static": bool(allow_static), "allow_debug": bool(allow_debug), "require_stats": bool(require_stats), "stats": st, "stats_state": stats_state,

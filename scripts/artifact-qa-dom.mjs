@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// artifact-qa-dom.mjs <chrome-headless-shell> <file.html> <waitMs> [chrome flags...] — companion of scripts/artifact-qa.sh (v3.1).
+// artifact-qa-dom.mjs <chrome-headless-shell> <file.html> <waitMs> [chrome flags...] — companion of scripts/artifact-qa.sh (v3.1; unchanged in v3.2).
 // Opens the artifact in chrome-headless-shell with the SAME flags as the screenshot pass and reports, as one JSON object:
 //   text/title : what the user actually SEES (document.body.innerText + document.title; display:none subtrees are excluded)
 //   errors     : uncaught exceptions and console/log errors captured over CDP from navigation on (Runtime + Log domains).
