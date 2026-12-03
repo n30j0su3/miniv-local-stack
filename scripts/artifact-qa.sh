@@ -11,17 +11,25 @@
 # sees (document.body.innerText + title, over CDP via scripts/artifact-qa-dom.mjs); any visible failure banner fails the
 # artifact regardless of the pixel figure, and a missing probe result is QA_ERROR (fail-closed). innerText is used on purpose:
 # a --dump-dom parse cannot see computed styles and mistook a CSS-hidden error template for a visible one (expert-cache).
-# Schema miniv-artifact-qa/v2 (superset of the v1 keys).
+# 2026-12-03 (3), after the human QA of the only PASS ("renders but does not work, sliders dead, console error"):
+#   a) exceptions: the stderr capture prints sync script errors but NOT uncaught exceptions born in timers; the CDP pass now
+#      enables Runtime+Log before navigation and any uncaught exception / console.error / log error fails the artifact.
+#   b) motion: two full-page captures 1.2 s apart must differ; a page that draws one frame and dies is byte-identical
+#      (--allow-static opts out for genuinely static documents).
+#   c) debug scaffolding: edit anchors (@@NAME@@), SELFTEST/DEBUG_PROBE probes or DBG.on = true left in the source fail the
+#      artifact (--allow-debug opts out). The round-2b PASS shipped a "temporal" self-test that throws 1.2 s after load.
+# Schema artifact-qa/v3 (superset of the v2 keys).
 #
-#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 10.0] [--wait-ms 8000] [--out-dir DIR] [--json]
+#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 10.0] [--wait-ms 8000] [--allow-static] [--allow-debug] [--out-dir DIR] [--json]
 # exit 0 = PASS · 1 = FAIL · 2 = tool/usage error. Default renderer = SwiftShader (deterministic, no GPU contention);
 # --gpu uses ANGLE/Vulkan — do not use it while a model lane holds the GPU.
 # Needs chrome-headless-shell under ~/.cache/ms-playwright, python3 with Pillow and Node >= 22 (built-in WebSocket).
 set -uo pipefail
 F=${1:?file.html}; shift || true
-GPU=0; MIN=10.0; BUDGET=8000; OUT=""; JSON=0
+GPU=0; MIN=10.0; BUDGET=8000; OUT=""; JSON=0; STATIC=0; DEBUG=0
 while [ $# -gt 0 ]; do case "$1" in
-  --gpu) GPU=1;; --min-nonblack) MIN=$2; shift;; --wait-ms|--budget-ms) BUDGET=$2; shift;; --out-dir) OUT=$2; shift;; --json) JSON=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
+  --gpu) GPU=1;; --min-nonblack) MIN=$2; shift;; --wait-ms|--budget-ms) BUDGET=$2; shift;; --allow-static) STATIC=1;; --allow-debug) DEBUG=1;;
+  --out-dir) OUT=$2; shift;; --json) JSON=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 [ -f "$F" ] || { echo "QA_ERROR: not a file: $F"; exit 2; }
 F=$(readlink -f "$F")
 CH=$(ls "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | tail -1)
@@ -41,12 +49,13 @@ else FLAGS="--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader -
 timeout 150 "$CH" --headless=new --no-sandbox --disable-gpu-sandbox --window-size=1280,720 --hide-scrollbars \
   --timeout="$BUDGET" $FLAGS --enable-logging=stderr --v=0 --screenshot="$OUT/shot.png" "file://$F" \
   > "$OUT/stdout.txt" 2> "$OUT/stderr.txt"; RC=$?
-# Second pass: the text the page SHOWS after the same wait (see header). Fail-closed when the probe yields nothing.
+# Second pass: the text the page SHOWS after the same wait, the exceptions/console errors and whether the page moves (see header).
 timeout 90 "$NODE" "$DOMPROBE" "$CH" "$F" "$BUDGET" $FLAGS > "$OUT/dom-text.json" 2> "$OUT/dom-stderr.txt"; DRC=$?
-python3 - "$OUT" "$F" "$MODE" "$RC" "$DRC" "$MIN" "$JSON" <<'EOF'
+python3 - "$OUT" "$F" "$MODE" "$RC" "$DRC" "$MIN" "$JSON" "$STATIC" "$DEBUG" <<'EOF'
 import json, re, sys
 from PIL import Image
 out, f, mode, rc, drc, min_nb, js = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]), sys.argv[7] == "1"
+allow_static, allow_debug = sys.argv[8] == "1", sys.argv[9] == "1"
 err = re.compile(r"Uncaught|ERROR:|Error:|INVALID_OPERATION|INVALID_VALUE|INVALID_ENUM|CONTEXT_LOST_WEBGL|shader|Shader|is not defined|not a function|Cannot read", re.I)
 lines = [l for l in open(f"{out}/stderr.txt", errors="replace") if "CONSOLE" in l]
 errors = [l for l in lines if err.search(l.split('"', 2)[1] if l.count('"') >= 2 else l)]
@@ -64,6 +73,7 @@ except Exception as e:
 # Visible failure banners: searched ONLY in the text the user sees (title + body.innerText), never in scripts or hidden nodes.
 BOOT = re.compile(r"no disponible|no se pudo inicializar|GLSL ERROR|Shader Error|ERROR: \d+:\d+:|\bBOOTFAIL\b|Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError)|WebGL2? (?:is )?not (?:available|supported)|CONTEXT_LOST", re.I)
 boot, dom_status, dom_bytes, title = [], "unavailable", 0, None
+exc, motion = [], None
 try:
     dom = json.load(open(f"{out}/dom-text.json"))
     if dom.get("ok"):
@@ -72,21 +82,40 @@ try:
         for m in BOOT.finditer(visible):
             boot.append(visible[max(0, m.start() - 60):m.end() + 100])
             if len(boot) >= 3: break
+        exc = [f"{e.get('kind')}: {e.get('text')}" + (f" (line {e['line']})" if e.get("line", 0) > 0 else "") for e in dom.get("errors", [])[:6]]
+        motion = dom.get("motion")
         dom_status = "ok"
     else:
         sample.append(f"dom probe failed: {dom.get('error')}")
 except Exception as e:
     sample.append(f"dom probe output unreadable: {e}")
+# Debug scaffolding left in the source (edit anchors, self-test probes, forced debug switches).
+DBG = re.compile(r"/\*\s*@@[A-Z_]+@@|SELFTEST|DEBUG_PROBE|DBG\.on\s*=\s*true|\bDEBUG\s*=\s*\{\s*on:\s*true")
+try:
+    src = open(f, errors="replace").read()
+    dbg = sorted(set(m.group(0).strip() for m in DBG.finditer(src)))[:8]
+except Exception as e:
+    dbg = []; sample.append(f"source scan failed: {e}")
+reasons = []
+if nb is None: reasons.append("no screenshot")
+elif nb < min_nb: reasons.append(f"non-black {nb}% < {min_nb}%")
+if errors: reasons.append(f"{len(errors)} console error(s) from stderr")
+if boot: reasons.append("visible failure banner")
+if exc: reasons.append(f"{dom.get('errorCount', len(exc))} uncaught exception(s)/console error(s)")
+if motion is not None and not motion.get("changed") and not allow_static: reasons.append("static page (two captures identical)")
+if dbg and not allow_debug: reasons.append("debug scaffolding in source")
 if dom_status != "ok": verdict = "QA_ERROR"
-else: verdict = "PASS" if (nb is not None and not errors and not boot and nb >= min_nb) else "FAIL"
-res = {"schema": "artifact-qa/v2", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
+else: verdict = "PASS" if not reasons else "FAIL"
+res = {"schema": "artifact-qa/v3", "file": f, "mode": mode, "chrome_rc": rc, "console_lines": len(lines), "console_errors": len(errors),
        "error_samples": sample, "screenshot": f"{out}/shot.png" if nb is not None else None, "size": size, "nonblack_center_pct": nb,
-       "min_nonblack_pct": min_nb, "verdict": verdict, "dom_probe": dom_status, "dom_rc": drc, "visible_text_chars": dom_bytes,
-       "page_title": title, "boot_banner": boot, "out_dir": out}
+       "min_nonblack_pct": min_nb, "verdict": verdict, "fail_reasons": reasons, "dom_probe": dom_status, "dom_rc": drc, "visible_text_chars": dom_bytes,
+       "page_title": title, "boot_banner": boot, "exceptions": exc, "motion": motion, "debug_markers": dbg,
+       "allow_static": bool(allow_static), "allow_debug": bool(allow_debug), "out_dir": out}
 json.dump(res, open(f"{out}/qa.json", "w"), indent=1)
 if js: print(json.dumps(res))
 else:
-    print(f"{verdict}  nonblack_center={nb}% (min {min_nb}%)  console_errors={len(errors)}  boot_banner={len(boot)}  dom_probe={dom_status}  mode={mode}  -> {out}/qa.json")
-    [print("   ", s) for s in sample + ["BOOT: " + b for b in boot]]
+    print(f"{verdict}  nonblack_center={nb}% (min {min_nb}%)  console_errors={len(errors)}  exceptions={len(exc)}  boot_banner={len(boot)}  "
+          f"motion={'yes' if (motion or {}).get('changed') else 'no'}  debug_markers={len(dbg)}  dom_probe={dom_status}  mode={mode}  -> {out}/qa.json")
+    [print("   ", s) for s in sample + ["EXC: " + x for x in exc] + ["BOOT: " + b for b in boot] + (["FAIL: " + "; ".join(reasons)] if reasons else [])]
 sys.exit(0 if verdict == "PASS" else (2 if verdict == "QA_ERROR" else 1))
 EOF
