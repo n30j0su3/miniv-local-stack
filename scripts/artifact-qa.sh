@@ -5,14 +5,16 @@
 # a known-good WebGL reference (100% non-black, 0 errors) vs artifacts that failed on the real GPU (~0.5%: HUD only).
 # Why: `node --check` only proves syntax; 5/6 broken artifacts passed it. The headless console prints the exact GLSL/JS
 # error line, which is what a coding agent needs to self-repair in the same session.
+# 2026-12-03: default --min-nonblack raised 2.0 -> 10.0. UI chrome alone (HUD plus a centered error banner) measured
+# 2.24% in the central region with a pure black canvas, so 2% let a banner pass as "rendered". Override per run.
 #
-#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 2.0] [--wait-ms 8000] [--out-dir DIR] [--json]
+#   scripts/artifact-qa.sh <file.html> [--gpu] [--min-nonblack 10.0] [--wait-ms 8000] [--out-dir DIR] [--json]
 # exit 0 = PASS · 1 = FAIL · 2 = tool/usage error. Default renderer = SwiftShader (deterministic, no GPU contention);
 # --gpu uses ANGLE/Vulkan — do not use it while a model lane holds the GPU. Requires chrome-headless-shell under
 # ~/.cache/ms-playwright (Playwright's chromium headless shell) and python3 with Pillow.
 set -uo pipefail
 F=${1:?file.html}; shift || true
-GPU=0; MIN=2.0; BUDGET=8000; OUT=""; JSON=0
+GPU=0; MIN=10.0; BUDGET=8000; OUT=""; JSON=0
 while [ $# -gt 0 ]; do case "$1" in
   --gpu) GPU=1;; --min-nonblack) MIN=$2; shift;; --wait-ms|--budget-ms) BUDGET=$2; shift;; --out-dir) OUT=$2; shift;; --json) JSON=1;; *) echo "unknown arg $1"; exit 2;; esac; shift; done
 [ -f "$F" ] || { echo "QA_ERROR: not a file: $F"; exit 2; }
