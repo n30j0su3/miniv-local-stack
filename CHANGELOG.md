@@ -2,6 +2,14 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-04: completar la tarea en vez de matarla por reloj; DSpark; promoción gobernada
+- **`docs/lessons-2026-12-04.md`**: rondas supervisadas (sesión con contexto limpio + QA autoritativa, nota de relevo
+  auto-suficiente, no retener la custodia entre rondas, proteger el último PASS), decodificación especulativa DSpark medida
+  contra la receta actual (+26,5 % en batería, aceptación 0,73, barrido de profundidad 1–6, aguja de 122 k tokens),
+  promoción gobernada `preflight → apply → verify → finalize` con rollback automático, y los escollos de herramienta.
+- **`recipes/speculative-dspark.md`**: flags de DSpark, qué medir y en qué orden, números de referencia y el canario de
+  ciclo de vida de una unidad real.
+
 ### Lecciones 2026-12-02: artefactos grandes con agentes locales + `scripts/artifact-qa.sh`
 - **`scripts/artifact-qa.sh`**: QA headless autoritativo para HTML/Canvas/WebGL (Chrome headless + consola con GLSL + % de
   canvas con contenido; PASS/FAIL). Calibrado contra una referencia que renderiza y artefactos que fallaron en GPU real.
