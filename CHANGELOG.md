@@ -2,6 +2,13 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-04 (parte 2): intake de un modelo recién publicado
+- **`docs/lessons-2026-12-04.md` §E**: un runtime se califica cargando el archivo (no por símbolos), cómo localizar el
+  binario con soporte (lista de pre-releases por commit, no «latest release»), validación de cada flag y valor contra el
+  `--help` del binario, números medidos de la puerta de carga en una APU con Vulkan, revisiones pineadas que desaparecen
+  (comparar oid LFS y repinear), A/B de presupuesto de razonamiento con celda incompleta, y la puerta de modelos que
+  queda apagada tras una sesión en una lane bajo demanda.
+
 ### Lecciones 2026-12-04: completar la tarea en vez de matarla por reloj; DSpark; promoción gobernada
 - **`docs/lessons-2026-12-04.md`**: rondas supervisadas (sesión con contexto limpio + QA autoritativa, nota de relevo
   auto-suficiente, no retener la custodia entre rondas, proteger el último PASS), decodificación especulativa DSpark medida
