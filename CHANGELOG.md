@@ -2,6 +2,15 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-05: certificar una familia de lanes, custodia propia y evidencia adjudicada
+- **`docs/lessons-2026-12-05.md`**: las variantes no heredan el recibo de la base (cada una paga lifecycle,
+  selector/restore, calidad, artefacto y recibo compuesto); el nombre de una variante no es una mejora y ventanas
+  distintas no son A/B; la batería fija `temperature=0`/`seed=42` (repetición no es varianza); dos rondas no son
+  pass@1; un grader contaminado se adjudica reejecutando los mismos bytes en un entorno limpio; los recibos se validan
+  en seco con SHA junto a cada referencia y el finalize es un diff mínimo; manifiestos con rutas relativas y clon
+  fresco SHA-verificado; custodia por recibo de dueño (un NOOP rc0 no libera, la lease muerta se archiva), la
+  compilación del artefacto generado como gate y la visión no es fuente para cifras.
+
 ### Lecciones 2026-12-04 (parte 2): intake de un modelo recién publicado
 - **`docs/lessons-2026-12-04.md` §E**: un runtime se califica cargando el archivo (no por símbolos), cómo localizar el
   binario con soporte (lista de pre-releases por commit, no «latest release»), validación de cada flag y valor contra el
