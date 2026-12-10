@@ -96,6 +96,8 @@ Detalles y evidencia en [`docs/lessons-2026-11-30.md`](docs/lessons-2026-11-30.m
 
 Actualización de guardas: [calibración provisional de memoria y límites de la evidencia](docs/lessons-2026-12-10.md). El piloto no certifica una receta ni modifica los resultados históricos.
 
+Fiabilidad del arnés: [errores locales, custodia y fallos del controlador](docs/native-controller-failure-domains.md). Contener y restaurar una ejecución no equivale a completar la tarea ni a certificar el modelo.
+
 ## Instalación (detalle)
 
 Requisitos: `git`, `cmake ≥ 3.21`, toolchain C/C++, Vulkan SDK/headers (Linux: `libvulkan-dev` + `glslang`; el

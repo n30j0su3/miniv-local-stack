@@ -2,6 +2,10 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-10: fallos del controlador no son calidad del modelo
+- **`docs/native-controller-failure-domains.md`**: rutas bloqueadas, lectura de progreso antes de su creación, recuperación entre sistemas de archivos y readback del estado base. Corrección local acotada sin relajar guards ni reabrir sesiones automáticamente.
+- Se distinguen borradores, tareas aceptadas, contención y certificación. Sólo documentación; sin cambios de runtime, receta ni instalador.
+
 ### Lecciones 2026-12-10: integración real y contexto profundo con fallo de calidad conservado
 - **`docs/lessons-2026-12-10.md`**: selección vs inferencia real, gate del consumidor y restauración; medición de un único request grande separada del FAIL de salida y de una reparación no cerrada. Sin promoción de la variante staged.
 - Procedencia de citas/controles, formas escalares/versiones explícitas, recuperación de procesos propios y comparación de imágenes Docker por identidad inmutable. Sólo documentación saneada; ningún despliegue ni cambio de receta desde este commit.
