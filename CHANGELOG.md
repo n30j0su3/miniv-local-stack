@@ -2,6 +2,10 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-10: integración real y contexto profundo con fallo de calidad conservado
+- **`docs/lessons-2026-12-10.md`**: selección vs inferencia real, gate del consumidor y restauración; medición de un único request grande separada del FAIL de salida y de una reparación no cerrada. Sin promoción de la variante staged.
+- Procedencia de citas/controles, formas escalares/versiones explícitas, recuperación de procesos propios y comparación de imágenes Docker por identidad inmutable. Sólo documentación saneada; ningún despliegue ni cambio de receta desde este commit.
+
 ### Lecciones 2026-12-05: certificar una familia de lanes, custodia propia y evidencia adjudicada
 - **`docs/lessons-2026-12-05.md`**: las variantes no heredan el recibo de la base (cada una paga lifecycle,
   selector/restore, calidad, artefacto y recibo compuesto); el nombre de una variante no es una mejora y ventanas
