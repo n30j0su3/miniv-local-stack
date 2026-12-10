@@ -94,6 +94,8 @@ Opcional: **recetas medidas** (`recipes/`), **Pi/Hermes integrations** (`integra
 
 Detalles y evidencia en [`docs/lessons-2026-11-30.md`](docs/lessons-2026-11-30.md) y [`docs/operations.md`](docs/operations.md).
 
+Actualización de guardas: [calibración provisional de memoria y límites de la evidencia](docs/lessons-2026-12-10.md). El piloto no certifica una receta ni modifica los resultados históricos.
+
 ## Instalación (detalle)
 
 Requisitos: `git`, `cmake ≥ 3.21`, toolchain C/C++, Vulkan SDK/headers (Linux: `libvulkan-dev` + `glslang`; el
