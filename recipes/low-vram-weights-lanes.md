@@ -49,7 +49,7 @@ Puertos consecutivos libres (en el ejemplo 9252–9257), un *provider* propio po
    sin leases ni sentinel): la lane queda `STAGED_NOT_CERTIFIED`, unidad `inactive`/`disabled`, con recibo y backups.
 4. **Ciclo de vida por el mecanismo real** (abajo). Sólo con su recibo en verde se ejecuta **`wire`** (provider,
    selector, wrapper, catálogo con los números medidos). `finalize` (CERTIFIED) exige además batería 13/13, aguja ≥ cap
-   de Pi, visión y QA de artefacto: **no** lo da esta receta.
+   de Pi, visión, spec-wins t1/t2, STAR FORGE con QA técnico/manifest, lifecycle y restore propios y recetas on/off medidas (waiver explícito limitado a la gate autorizada cuando corresponda): **no** lo da el mero registro o cableado.
 
 ## Ciclo de vida de la lane real (lo que se exige antes del cableado)
 
@@ -66,9 +66,16 @@ Puertos consecutivos libres (en el ejemplo 9252–9257), un *provider* propio po
 
 Ver la tabla de la entrega (`docs/lessons-2026-12-16.md` y el recibo de la campaña en el repositorio privado): decode
 por lane en batería, prefill, tiempo de arranque real (SHA + custodia + carga ≈ 170–200 s), memoria anónima del lane
-(≤ 0,6 GiB), host libre (≥ 10,9 GiB) y aguja 3/3 a 145 854 tokens en las cuatro lanes de contexto amplio. Reporta la
-VRAM con la medida del método que cites: el runner aislado y la unidad real no dan la misma cifra para el mismo peso,
-y esa diferencia queda como abierta.
+(≤ 0,6 GiB en el ciclo inicial), host libre (≥ 10,2 GiB según lane) y aguja inicial 3/3 a 145 854 tokens en las cuatro lanes amplias. El ciclo técnico posterior sí recuperó 3/3 a **123249 tokens en Fast** y **210381 en ctx/max**, por encima de sus caps Pi; las seis pasaron batería 13/13 y visión básica. Eso aún no acredita su certificación integral.
+
+La VRAM histórica quedó corregida por fase: GSQ Fast sirviendo midió **19,145306–19,153214 GiB globales**; el **27,251217 GiB** apareció tras solicitar su parada, durante la recarga del default. R4 aislado tuvo máximo **20572041216 bytes = 19,159206 GiB**; la etiqueta vieja «20,6 GiB» confundía GiB con GB decimal. No atribuir el total de una transición a la lane ni inferir un reparto histórico por PID sin su snapshot. El colector corregido deduplica clientes DRM por driver/dispositivo/cliente, conserva raw/identidades y no trata memoria compartida como partición física exclusiva.
+
+## Cierre de certificación sin falsos verdes
+
+- Mantén dos identidades OFF cuando el alias esté en el prefijo del comando medido: lista/digest canónicos para el validador sellado y lista/digest medidos para comando/waiver, con alias/modelo servido comprobados aparte. No alteres el motor para hacer coincidir un recibo.
+- Un waiver sólo cubre el fallo autorizado: autoridad, lane, receta, flags, caso/conteos y hashes primarios deben coincidir; restore, fase de proceso, alias y modelo siguen siendo obligatorios. Releer un waiver idéntico no debe reescribirlo.
+- Acumula los resultados por lane; un `--only` exitoso no declara la familia completa. Cualquier exit de builder/finalizer/SSH no cero se propaga aunque el payload diga `CERTIFIED`; el agregado requiere exactamente las seis lanes.
+- Ejercita las formas de datos reales del shim: el variant crudo puede llevar la clave de pesos como string y la sesión el objeto resuelto. Los mocks no deben ocultar ese límite. QA de artefacto requiere campos observados y tipados y copias best/QA coherentes, no ausencia de errores como sustituto de pruebas.
 
 ## Rollback
 
