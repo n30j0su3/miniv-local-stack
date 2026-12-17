@@ -14,6 +14,7 @@ En otra máquina los números cambian; **las proporciones y las causas no**.
 | [`chat-q4-lane`](chat-q4-lane.md) | lane bajo demanda, chat/compactación | **23.6 tok/s** | 140 tok/s | 131072 | 1.621 s / 22 turnos |
 | [`ubatch-ab`](ubatch-ab.md) | A/B `-ub 512` vs `1024` (lane de chat) | — | **309.4 vs 291.7** (pp4096) | 32768 | — |
 | [`long-context-pi`](long-context-pi.md) | probe de contexto largo con agente | — | — | 34.6K alcanzados | 459 s |
+| [`low-vram-weights-lanes`](low-vram-weights-lanes.md) | pesos alternativos: Fast / max-context / combinado (2 pesos, 6 lanes) | **57.8 / 48.8 tok/s** (batería, sin draft) | 150 / 136 tok/s | 262144 (aguja 3/3 a 145.9K) | carga real 171–198 s |
 
 ## Cómo validar una receta en tu máquina (orden mínimo)
 

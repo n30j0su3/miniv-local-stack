@@ -2,6 +2,17 @@
 
 ## Sin publicar (main)
 
+### Lecciones 2026-12-16: renovación del catálogo con GPU real y una familia de pesos alternativos
+- **`docs/lessons-2026-12-16.md`**: un runner sin entorno Vulkan mide CPU y lo disfraza de «capacidad del host»
+  (precondición *fail-closed* con `--list-devices`); pasar formato no es ganar (cola dispuesta contra el lane
+  certificado con SHA verificado y restauración por ventana); un candidato con rasgo propio no se retira sin preguntar;
+  una familia de pesos distintos se registra con un *shim* de anclas contadas sobre el registrador intacto, capturando
+  el fuente antes de que el motor lo recompile y ensayando el ciclo completo sobre copias inertes con controles
+  negativos; un lane de contexto máximo prueba profundidad por encima del Fast; registrado ≠ cableado ≠ certificado;
+  el arranque real cuesta el doble que el runner aislado; y la tabla de referencia de las seis lanes.
+- **`recipes/low-vram-weights-lanes.md`**: tres variantes por peso (fast / ctx / max), flags, envoltura de memoria,
+  registro gobernado, ciclo de vida de la unidad real antes del cableado y rollback por lane en orden inverso.
+
 ### Lecciones 2026-12-05: certificar una familia de lanes, custodia propia y evidencia adjudicada
 - **`docs/lessons-2026-12-05.md`**: las variantes no heredan el recibo de la base (cada una paga lifecycle,
   selector/restore, calidad, artefacto y recibo compuesto); el nombre de una variante no es una mejora y ventanas

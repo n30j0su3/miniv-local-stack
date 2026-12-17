@@ -1,5 +1,7 @@
 <img src="docs/assets/hero.svg" alt="MiniV Local Stack — motor de inferencia local para agentes de código y chat de contexto largo, un proyecto de FreakingJSON" width="100%">
 
+**Corte 2026-12-17:** [GSQ/Uncensored: dos certificadas, cuatro fallos documentados](docs/lessons-2026-12-17.md). Sin cambio del default; STAR FORGE GSQ Max/Uncensored Context aprobados por Jeisson Rojas, con publicación autorizada.
+
 # MiniV Local Stack
 
 **Tu motor de inferencia local para agentes de código y chat de contexto largo — en un comando, sin nube y sin telemetría.**

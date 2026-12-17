@@ -1,0 +1,295 @@
+{
+  "schema": "fjson/miniv-family-public-results/v1",
+  "date": "2026-12-17",
+  "summary": {
+    "total": 6,
+    "certified": 2,
+    "fail": 4
+  },
+  "all_lanes_certified": false,
+  "lanes": [
+    {
+      "lane": "qwen4-35b-a3b-gsq-fast",
+      "result": "FAIL",
+      "runtime": "llama.cpp b13018",
+      "context_server": 131072,
+      "cap_pi": 114688,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 52.83
+      },
+      "needle": {
+        "prompt_n": 123249,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 12,
+        "last_hidden_passed": 6,
+        "best_hidden_passed": 6,
+        "hidden_expected": 8,
+        "ungraded_completed_round": null
+      },
+      "failure_class": "QUALITY_BUDGET_EXHAUSTED",
+      "artifact_sha256": null,
+      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
+      "vram_global_gib": 19.49,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    },
+    {
+      "lane": "qwen4-35b-a3b-gsq-ctx",
+      "result": "FAIL",
+      "runtime": "llama.cpp b13018",
+      "context_server": 262144,
+      "cap_pi": 196608,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 53.09
+      },
+      "needle": {
+        "prompt_n": 210381,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 7,
+        "last_hidden_passed": 7,
+        "best_hidden_passed": 7,
+        "hidden_expected": 8,
+        "ungraded_completed_round": 8
+      },
+      "failure_class": "EVIDENCE_INCOMPLETE_INTERRUPTED",
+      "artifact_sha256": null,
+      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
+      "vram_global_gib": 23.25,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    },
+    {
+      "lane": "qwen4-35b-a3b-gsq-max",
+      "result": "CERTIFIED",
+      "runtime": "llama.cpp b13018",
+      "context_server": 262144,
+      "cap_pi": 196608,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 51.81
+      },
+      "needle": {
+        "prompt_n": 210381,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 3,
+        "last_hidden_passed": 8,
+        "best_hidden_passed": 8,
+        "hidden_expected": 8,
+        "ungraded_completed_round": null
+      },
+      "failure_class": null,
+      "artifact_sha256": "ed1a81c08d1202f6e16b882db393f1bf016dc2f83a7a1be954d559bf05da279e",
+      "human_qa": "APPROVED_N30",
+      "vram_global_gib": 23.95,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    },
+    {
+      "lane": "qwen4-35b-a3b-unc-fast",
+      "result": "FAIL",
+      "runtime": "llama.cpp b13018",
+      "context_server": 131072,
+      "cap_pi": 114688,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 45.39
+      },
+      "needle": {
+        "prompt_n": 123249,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 4,
+        "last_hidden_passed": 7,
+        "best_hidden_passed": 7,
+        "hidden_expected": 8,
+        "ungraded_completed_round": null
+      },
+      "failure_class": "QUALITY_BUDGET_EXHAUSTED",
+      "artifact_sha256": null,
+      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
+      "vram_global_gib": 30.65,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    },
+    {
+      "lane": "qwen4-35b-a3b-unc-ctx",
+      "result": "CERTIFIED",
+      "runtime": "llama.cpp b13018",
+      "context_server": 262144,
+      "cap_pi": 196608,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 45.52
+      },
+      "needle": {
+        "prompt_n": 210381,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 2,
+        "last_hidden_passed": 8,
+        "best_hidden_passed": 8,
+        "hidden_expected": 8,
+        "ungraded_completed_round": null
+      },
+      "failure_class": null,
+      "artifact_sha256": "208cba9938593dbcb4923e9e01c4191cf834a1ac87f9bc7e49193a945bb1b700",
+      "human_qa": "APPROVED_N30",
+      "vram_global_gib": 34.5,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    },
+    {
+      "lane": "qwen4-35b-a3b-unc-max",
+      "result": "FAIL",
+      "runtime": "llama.cpp b13018",
+      "context_server": 262144,
+      "cap_pi": 196608,
+      "battery": {
+        "passed": 13,
+        "total": 13,
+        "decode_tok_s_weighted": 45.4
+      },
+      "needle": {
+        "prompt_n": 210381,
+        "found": [
+          true,
+          true,
+          true
+        ],
+        "pass": true
+      },
+      "specwins_t1": {
+        "passed": 7,
+        "expected": 7
+      },
+      "specwins_t2": {
+        "graded_rounds": 4,
+        "last_hidden_passed": 3,
+        "best_hidden_passed": 6,
+        "hidden_expected": 8,
+        "ungraded_completed_round": null
+      },
+      "failure_class": "QUALITY_BUDGET_EXHAUSTED",
+      "artifact_sha256": null,
+      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
+      "vram_global_gib": 35.4,
+      "off": {
+        "passed": 12,
+        "total": 13,
+        "selected": false,
+        "strict_pass": false,
+        "owner_waiver": true
+      }
+    }
+  ],
+  "limitations": {
+    "restore": "Native restore-canary accepted. Complete raw completion evidence was not retained for every historical real-work window.",
+    "vision": "Basic known-image gate only.",
+    "vram": "Device-wide counter, not exclusive process attribution. Historical 27.25 GiB was sampled during protected-default reload after lane stop; no contemporaneous PID split exists.",
+    "gsq_ctx": "Seven rounds graded; eighth completed with process exit0 but no preserved per-round worktree, so no hidden grade is claimed.",
+    "publication": "Publication and merge authorized after owner human review on 2026-12-17; certification failures remain unchanged."
+  },
+  "human_approval": {
+    "authority": "Jeisson Rojas",
+    "approved_on": "2026-12-17",
+    "artifacts": [
+      {
+        "lane": "qwen4-35b-a3b-gsq-max",
+        "artifact_sha256": "ed1a81c08d1202f6e16b882db393f1bf016dc2f83a7a1be954d559bf05da279e",
+        "bytes": 21503,
+        "human_qa": "APPROVED_N30"
+      },
+      {
+        "lane": "qwen4-35b-a3b-unc-ctx",
+        "artifact_sha256": "208cba9938593dbcb4923e9e01c4191cf834a1ac87f9bc7e49193a945bb1b700",
+        "bytes": 27063,
+        "human_qa": "APPROVED_N30"
+      }
+    ]
+  }
+}
