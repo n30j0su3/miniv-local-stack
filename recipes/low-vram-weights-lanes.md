@@ -77,6 +77,12 @@ La VRAM histórica quedó corregida por fase: GSQ Fast sirviendo midió **19,145
 - Acumula los resultados por lane; un `--only` exitoso no declara la familia completa. Cualquier exit de builder/finalizer/SSH no cero se propaga aunque el payload diga `CERTIFIED`; el agregado requiere exactamente las seis lanes.
 - Ejercita las formas de datos reales del shim: el variant crudo puede llevar la clave de pesos como string y la sesión el objeto resuelto. Los mocks no deben ocultar ese límite. QA de artefacto requiere campos observados y tipados y copias best/QA coherentes, no ausencia de errores como sustituto de pruebas.
 
+## Resultado de la campaña · 2026-12-17
+
+Evaluación cerrada: **dos CERTIFIED y cuatro FAIL documentados**, no seis certificaciones. `gsq-max` y `unc-ctx` completaron el finalize sellado (13/13, visión básica, aguja 3/3 a 210381 tokens, t1 7/7, t2 8/8, STAR FORGE con QA técnica). Las demás siguen STAGED: tres agotaron t2; GSQ Context cerró con siete rondas calificadas (mejor 7/8) y una ronda final sin calificación oculta retenida. No se renovaron intentos.
+
+OFF conserva 12/13 y su waiver acotado, sin selección. La nueva galería es candidata, no publicación; QA humana separada. [Matriz de resultados y límites](../docs/lessons-2026-12-17.md). Los esquemas nativos/integrales conservan su versión literal aceptada; no se rebautizan como v2. Certificación, registro, actividad y aprobación humana son estados distintos.
+
 ## Rollback
 
 Por lane y en orden inverso al cableado: restaura las cuatro superficies desde los backups del último `wire`, quita la
