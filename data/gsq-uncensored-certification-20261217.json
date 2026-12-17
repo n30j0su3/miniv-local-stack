@@ -41,14 +41,12 @@
       },
       "failure_class": "QUALITY_BUDGET_EXHAUSTED",
       "artifact_sha256": null,
-      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
       "vram_global_gib": 19.49,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     },
     {
@@ -84,14 +82,12 @@
       },
       "failure_class": "EVIDENCE_INCOMPLETE_INTERRUPTED",
       "artifact_sha256": null,
-      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
       "vram_global_gib": 23.25,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     },
     {
@@ -127,14 +123,12 @@
       },
       "failure_class": null,
       "artifact_sha256": "ed1a81c08d1202f6e16b882db393f1bf016dc2f83a7a1be954d559bf05da279e",
-      "human_qa": "APPROVED_N30",
       "vram_global_gib": 23.95,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     },
     {
@@ -170,14 +164,12 @@
       },
       "failure_class": "QUALITY_BUDGET_EXHAUSTED",
       "artifact_sha256": null,
-      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
       "vram_global_gib": 30.65,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     },
     {
@@ -213,14 +205,12 @@
       },
       "failure_class": null,
       "artifact_sha256": "208cba9938593dbcb4923e9e01c4191cf834a1ac87f9bc7e49193a945bb1b700",
-      "human_qa": "APPROVED_N30",
       "vram_global_gib": 34.5,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     },
     {
@@ -256,14 +246,12 @@
       },
       "failure_class": "QUALITY_BUDGET_EXHAUSTED",
       "artifact_sha256": null,
-      "human_qa": "NOT_PRODUCED_AFTER_T2_FAILURE",
       "vram_global_gib": 35.4,
       "off": {
         "passed": 12,
         "total": 13,
         "selected": false,
-        "strict_pass": false,
-        "owner_waiver": true
+        "strict_pass": false
       }
     }
   ],
@@ -271,25 +259,7 @@
     "restore": "Native restore-canary accepted. Complete raw completion evidence was not retained for every historical real-work window.",
     "vision": "Basic known-image gate only.",
     "vram": "Device-wide counter, not exclusive process attribution. Historical 27.25 GiB was sampled during protected-default reload after lane stop; no contemporaneous PID split exists.",
-    "gsq_ctx": "Seven rounds graded; eighth completed with process exit0 but no preserved per-round worktree, so no hidden grade is claimed.",
-    "publication": "Publication and merge authorized after owner human review on 2026-12-17; certification failures remain unchanged."
+    "gsq_ctx": "Seven rounds graded; eighth completed with process exit0 but no preserved per-round worktree, so no hidden grade is claimed."
   },
-  "human_approval": {
-    "authority": "Jeisson Rojas",
-    "approved_on": "2026-12-17",
-    "artifacts": [
-      {
-        "lane": "qwen4-35b-a3b-gsq-max",
-        "artifact_sha256": "ed1a81c08d1202f6e16b882db393f1bf016dc2f83a7a1be954d559bf05da279e",
-        "bytes": 21503,
-        "human_qa": "APPROVED_N30"
-      },
-      {
-        "lane": "qwen4-35b-a3b-unc-ctx",
-        "artifact_sha256": "208cba9938593dbcb4923e9e01c4191cf834a1ac87f9bc7e49193a945bb1b700",
-        "bytes": 27063,
-        "human_qa": "APPROVED_N30"
-      }
-    ]
-  }
+  "publisher": "N30j0su3/Freakingjson"
 }
