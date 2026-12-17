@@ -81,7 +81,7 @@ La VRAM histórica quedó corregida por fase: GSQ Fast sirviendo midió **19,145
 
 Evaluación cerrada: **dos CERTIFIED y cuatro FAIL documentados**, no seis certificaciones. `gsq-max` y `unc-ctx` completaron el finalize sellado (13/13, visión básica, aguja 3/3 a 210381 tokens, t1 7/7, t2 8/8, STAR FORGE con QA técnica). Las demás siguen STAGED: tres agotaron t2; GSQ Context cerró con siete rondas calificadas (mejor 7/8) y una ronda final sin calificación oculta retenida. No se renovaron intentos.
 
-OFF conserva 12/13 y su waiver acotado, sin selección. La nueva galería es candidata, no publicación; QA humana separada. [Matriz de resultados y límites](../docs/lessons-2026-12-17.md). Los esquemas nativos/integrales conservan su versión literal aceptada; no se rebautizan como v2. Certificación, registro, actividad y aprobación humana son estados distintos.
+OFF conserva 12/13 y su waiver acotado, sin selección. Los STAR FORGE de GSQ Max y Uncensored Context tienen QA humana aprobada por Jeisson Rojas (2026-12-17), con publicación y fusión autorizadas; los estados de las otras lanes no cambian. [Matriz de resultados y límites](../docs/lessons-2026-12-17.md). Los esquemas nativos/integrales conservan su versión literal aceptada; no se rebautizan como v2. Certificación, registro, actividad y aprobación humana son estados distintos.
 
 ## Rollback
 
